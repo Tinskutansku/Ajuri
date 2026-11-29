@@ -224,8 +224,205 @@ näkee vain omat keikkansa.
 - Ladattava pohjatiedosto oikeilla sarakkeilla
 - **Valmis kun:** lint + build, ohje kokeiluun pohjatiedostolla
 
+## Vaihe P — Tietosuoja ennen pilottia
+
+Rekisterissä on oikeiden ihmisten nimiä, osoitteita ja puhelinnumeroita,
+ja soft delete säilyttää ne pysyvästi. Tietosuoja-asetuksen säilytyksen
+rajoittamisen periaate vaatii, että tiedot säilytetään vain niin kauan
+kuin niitä tarvitaan. Ennen kuin AJURIa käytetään
+oikealla tuotannolla, pitää olla tapa poistaa henkilötiedot pyynnöstä ja
+tuotannon päätyttyä. Tanja päätti 29.11., että tämä tehdään ennen muita
+ominaisuuksia.
+
+### P0 `[ ]` README ja tuotekartta ajan tasalle
+- README:n "Tilanne ja jatkokehitys": N3 ja O1–O2 valmiiksi, seuraavaksi
+  tämän ROADMAPin vaiheet P–T. Lisää README:hen lyhyt kuvaus kuittauksista
+  ja Excel-tuonnin frontista, sekä kuvakaappaukset niistä
+  (`docs/kuvakaappaukset/`).
+- `docs/tuotekartta.md`:n alun tilannekuvaus vastaamaan nykytilaa
+- **Valmis kun:** linkit ja kuvat toimivat GitHubissa
+
+### Päätökset (Tanja 29.11.)
+
+- **Säilytysaika 90 päivää** tuotannon viimeisestä kuvauspäivästä
+- **AJURIn työvuororaportti (vaihe Q) on tuotannon virallinen
+  työaikakirjanpito.** Työaikalain mukaan se säilytetään kanneajan loppuun
+  eli kaksi vuotta sen kalenterivuoden lopusta, jolloin saatava syntyi.
+  Poisto-oikeus ei koske lakisääteisesti säilytettävää tietoa.
+- **Anonymisointi ajetaan komennolla**, ei ajastettuna. Sovellus muistuttaa,
+  kun komento pitää ajaa.
+- Anonymisointi on aitoa: tieto ylikirjoitetaan, ei vain piiloteta.
+  Rivit säilyvät, jotta vanhat ajolistat ja kustannukset pysyvät ehjinä.
+
+| Kenen tiedot | Pyynnöstä | 90 pv viimeisen kuvauspäivän jälkeen | Kanneajan jälkeen |
+|---|---|---|---|
+| Henkilö (cast, crew) | kaikki heti | kaikki | – |
+| Kuski | osoite, koordinaatit ja puhelin heti; nimi ja tunnit jäävät | osoite, koordinaatit ja puhelin | nimi ja loputkin |
+| Käyttäjätunnus | poisto tai passivointi + email ylikirjoitetaan | sama | – |
+
+"Kaikki" = nimi, rooli/titteli, puhelin, osoite, koordinaatit, huomiot.
+Lisäksi geokoodausvälimuistista poistetaan osoiterivit, joita mikään
+anonymisoimaton rivi ei enää käytä.
+
+### P1 `[ ]` Kartoitus (`docs/tietosuoja.md`)
+- Mitä henkilötietoja on missä taulussa ja kentässä (myös `kayttaja`,
+  geokoodausvälimuisti, matka-välimuisti, keikkojen tiedot versioissa,
+  lokit), kuka ne näkee roolin mukaan ja mihin niitä käytetään
+- Yllä olevat päätökset ja taulukko kirjataan dokumenttiin. Lisäksi
+  luettelo kentistä, jotka P2 ylikirjoittaa, ja mitä niihin kirjoitetaan
+  (esim. nimi → "Poistettu henkilö #12", osoite ja koordinaatit → NULL).
+- Jos P2 vaatii skeemamuutoksen (esim. `anonymisoitu_klo`-sarake), kirjaa
+  ehdotus dokumenttiin ja avaa `needs-decision`-issue. Jos ei vaadi, issueta
+  ei tarvita.
+- **Valmis kun:** dokumentti PR:nä
+
+### P2 `[ ]` Anonymisointi ja muistutus
+- Komento `python -m app.anonymisoi`:
+  - `--henkilo-id N` / `--kuski-id N`: pyynnöstä, taulukon mukaan
+  - `--erääntyneet`: kaikki, joiden 90 päivää tai kanneaika on täynnä
+  - `--kuiva-ajo` oletuksena: listaa mitä tehtäisiin. Varsinainen ajo
+    vaatii `--vahvista`.
+  - Tulostaa yhteenvedon (montako henkilöä, kuskia, käyttäjää)
+- **Muistutus:**
+  - `GET /tietosuoja/eraantyneet` (TUOTANTO, KOORDI) → montako odottaa
+    anonymisointia ja milloin seuraava erääntyy
+  - Frontissa TUOTANTO- ja KOORDI-roolille keltainen palkki, kun jotain on
+    erääntynyt: "N henkilön tiedot ovat yli 90 päivää vanhoja. Aja
+    anonymisointi (ohje)". Linkki README:n ohjeeseen.
+  - Sama tieto lokiin varoituksena sovelluksen käynnistyessä
+- Rajaus: P2 ei tee ajastettua ajoa eikä API-reittiä anonymisoinnin
+  käynnistämiseen (päätös: komento)
+- **Valmis kun:** testit
+  - pyyntö- ja eräpäiväanonymisointi henkilölle ja kuskille taulukon mukaan
+  - kuskin tunnit ja nimi säilyvät kanneajan, osoite ja puhelin eivät
+  - vanha ajolista, versiodiffi ja tulostusversio avautuvat yhä
+  - henkilötieto ei näy missään reitissä anonymisoinnin jälkeen
+  - geokoodausvälimuisti ei paljasta osoitetta
+  - kuiva-ajo ei muuta mitään
+  - muistutusreitti: oikea määrä, KUSKI 403
+  - lint + build, ohje kokeiluun
+
+### P3 `[ ]` Tietosuojaseloste ja käyttöohje
+- `docs/tietosuojaseloste-pohja.md`: pohja, jonka tuotanto täyttää
+  (rekisterinpitäjä = tuotantoyhtiö, AJURI käsittelijänä). Merkitse
+  selvästi pohjaksi, ei juridiseksi neuvoksi.
+- Kirjautumissivulle linkki tietosuojaselosteeseen (osoite
+  ympäristömuuttujasta, ei linkkiä jos muuttujaa ei ole)
+- **Valmis kun:** lint + build, ohje kokeiluun
+
+## Vaihe Q — Työvuororaportti (V2 #4)
+
+Kuskien vuorot ja viikkosaldo (37,5 h/vko) TP:n tarkistukseen ja
+vuoroilmoituksiin. Data on jo olemassa: julkaistujen versioiden keikat ja
+`paiva_kuski.toteutunut_alku/loppu`. Ei skeemamuutosta.
+
+Raportti on tuotannon virallinen työaikakirjanpito (Tanja 29.11.), joten
+siinä pitää näkyä tehdyt tunnit sekä lisä- ja ylityötunnit eriteltyinä,
+ja kuskin tunnit säilyvät anonymisoinnissa kanneajan loppuun (ks. P).
+
+Excel-vienti tehdään `openpyxl`:llä, joka on jo riippuvuutena (O1), joten
+uutta riippuvuutta ei tarvita.
+
+### Q1 `[ ]` Backend: raportti ja Excel-vienti
+- `GET /tuotannot/{id}/tyovuororaportti?alku=...&loppu=...` → per kuski ja
+  päivä: suunniteltu vuoro julkaistusta versiosta, toteutunut vuoro jos
+  kirjattu, tunnit, ylityöportaat (8–10 h, yli 10 h) ja viikkosaldo
+  ISO-viikoittain verrattuna 37,5 tuntiin. Käytä `kustannus.py`:n
+  porraslogiikkaa, älä kopioi sitä.
+- Sama Excelinä (`?muoto=xlsx`). **Escapettaa** `=`-, `+`-, `-`- ja
+  `@`-alkuiset tekstisolut (CSV/Excel-injektio, ks. O1).
+- Päivä ilman julkaistua versiota näkyy raportissa merkinnällä, ei laskettuna
+- Aikaväli enintään esim. 62 päivää (422)
+- KUSKI: 403 (kuskin omasta raportista päätetään myöhemmin)
+- **Valmis kun:** testit tunneille, porraslaskennalle, viikon vaihtumiselle,
+  toteutunut vs. suunniteltu, Excel-sisällölle ja injektio-escapetukselle
+
+### Q2 `[ ]` Frontend: raportti ja toteutuneiden aikojen kirjaus
+- Pohjatiedot-välilehdelle päivän kuskeille kentät toteutunut alku / loppu
+  (olemassa oleva `PUT /paiva-kuskit/{id}`)
+- Uusi välilehti **Raportti**: aikavälin valinta, taulukko kuskeittain,
+  viikkosaldon ylitys korostettuna, "Lataa Excel" -nappi
+- **Valmis kun:** lint + build, kuvakaappaus, ohje kokeiluun seed-datalla
+
+## Vaihe R — Korjausehdotukset sijoittamattomille (V2 #5)
+
+"Näyttelijä 3 jäi ilman kyytiä → ota Kalle käyttöön, +88 €." Paketoi
+olemassa olevaa optimoijaa, **ei muuta optimoijan mallia**.
+
+### R1 `[ ]` Backend: ehdotukset
+- Uusi moduuli `app/services/korjausehdotukset.py`, joka kutsuu
+  olemassa olevaa `ratkaise()`-funktiota. `optimoija.py`:n tavoitefunktioon,
+  rajoitteisiin tai kustannuslogiikkaan ei kosketa.
+- Ehdokkaat: päivän kuskit, joilla `tarjolla=false`, sekä rekisterin
+  aktiiviset kuskit, jotka eivät ole päivällä. Jälkimmäisille pariksi
+  vapaa ajoneuvo (käytössä sinä päivänä autolistan jaksojen mukaan, eikä
+  kenenkään päivän kuskin auto); jos sellaista ei ole, ehdokas jätetään pois ja
+  syy kerrotaan vastauksessa.
+- Kokeillaan yksi ehdokas kerrallaan lyhyellä aikarajalla. Tulos: montako
+  sijoittamatonta saadaan sijoitettua ja lisäkustannus nykyiseen
+  verrattuna. Järjestys: eniten sijoitettuja, sitten halvin. Enintään 3
+  ehdotusta.
+- `POST /versiot/{id}/korjausehdotukset`, ajetaan samassa prosessipoolissa
+  kuin optimointi, ja samat pyyntörajat ja päällekkäisyyden esto (409).
+- KUSKI: 403. Ei tallenna mitään.
+- **Valmis kun:** testit synteettisellä päivällä (ehdotus löytyy, ehdokasta
+  ei ole, auto puuttuu, kaikki jo sijoitettu → tyhjä lista)
+
+### R2 `[ ]` Frontend: ehdotukset tulosnäkymään
+- Sijoittamattomien listan alle "Etsi korjausehdotukset" → kortit
+  ("Ota Kalle käyttöön: sijoittaa 2/2, +88 €")
+- "Käytä" lisää kuskin päivään (tai `tarjolla=true`) ja käynnistää
+  uuden optimoinnin. Vahvistus ennen muutosta.
+- **Valmis kun:** lint + build, ohje kokeiluun seed-datalla
+
+## Vaihe S — "Julkaistu versio vanhentunut" (V2 #10)
+
+Nyt varoitus tulee vain tehtävien generoinnista. Sama pätee, kun tehtäviä,
+kuskeja tai henkilöitä muutetaan käsin julkaisun jälkeen.
+
+### S1 `[ ]` Ratkaisuehdotus (issue)
+- Todennäköisesti vaatii aikaleiman (esim. `kuvauspaiva.data_muuttunut_klo`
+  tai `paivitetty`-kentät tauluihin), eli skeemamuutoksen. Avaa
+  `needs-decision`-issue: mitkä muutokset lasketaan, mihin aikaleima
+  tallennetaan, ja vaihtoehtona ratkaisu ilman skeemamuutosta (esim.
+  vertailu version keikkojen ja nykyisten tehtävien välillä).
+- **Valmis kun:** issue auki, ei koodia
+
+### S2 `[ ]` Toteutus päätöksen mukaan
+- Tee vasta, kun S1:een on vastattu. Muuten ohita.
+- Versio- ja optimoinnin tilavastaukseen kenttä `vanhentunut` +
+  syy. Frontissa keltainen palkki "Julkaistun ajolistan jälkeen on
+  muutettu: …, optimoi uudelleen". Kuski ei näe palkkia.
+- **Valmis kun:** testit jokaiselle laskettavalle muutostyypille, lint + build
+
+## Vaihe T — Taksi-fallback (V2 #3)
+
+Sijoittamaton keikka → "merkitse taksille", näkyy ajolistassa
+TAKSI-rivinä kustannusarvion kanssa.
+
+### T1 `[ ]` Ratkaisuehdotus (issue)
+- Vaatii tiedon siitä, että tehtävä hoidetaan taksilla, ja
+  hinta-arvion parametrit (aloitusmaksu, €/km, €/min tuotannon
+  asetuksissa). Avaa `needs-decision`-issue ehdotetulla skeemalla:
+  mihin merkintä (tehtävä vai versio), miten taksitehtävä käsitellään
+  seuraavassa optimoinnissa (pois optimoinnista vai uudelleen
+  ehdokkaaksi), ja näkyykö se kuskille.
+- **Valmis kun:** issue auki, ei koodia
+
+### T2 `[ ]` Backend päätöksen mukaan
+- Tee vasta, kun T1:een on vastattu. Muuten ohita.
+- Hinta-arvio OSRM-matkan pituudesta ja kestosta (olemassa oleva
+  `RouterClient` ja välimuisti, ei uusia ulkoisia palveluita). Taksit
+  mukaan version kokonaiskustannukseen omana rivinään.
+- **Valmis kun:** testit merkinnälle, hinta-arviolle ja reoptimoinnille
+
+### T3 `[ ]` Frontend
+- Sijoittamattoman keikan kohdalla "Taksille", ajolistassa ja
+  tulostusversiossa TAKSI-rivi
+- **Valmis kun:** lint + build, ohje kokeiluun
+
 ## Myöhemmin (ei vielä yöajolla, päätetään yhdessä)
 
-Taksi-fallback · työvuororaportti · korjausehdotukset sijoittamattomille ·
-"julkaistu versio vanhentunut" yleisesti · itseoppivat bufferit ·
+Kuskin statusviestit ja offline-jono (spec §9) · itseoppivat bufferit ·
+max-paikat, shuttle-ikkunat ja viikkosaldo optimointirajoitteena ·
 oma reititinpalvelu. Ks. `docs/tuotekartta.md`.
