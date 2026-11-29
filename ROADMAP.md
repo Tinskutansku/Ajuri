@@ -227,7 +227,9 @@ näkee vain omat keikkansa.
 ## Vaihe P — Tietosuoja ennen pilottia
 
 Rekisterissä on oikeiden ihmisten nimiä, osoitteita ja puhelinnumeroita,
-ja soft delete säilyttää ne pysyvästi. Ennen kuin AJURIa käytetään
+ja soft delete säilyttää ne pysyvästi. Tietosuoja-asetuksen säilytyksen
+rajoittamisen periaate vaatii, että tiedot säilytetään vain niin kauan
+kuin niitä tarvitaan. Ennen kuin AJURIa käytetään
 oikealla tuotannolla, pitää olla tapa poistaa henkilötiedot pyynnöstä ja
 tuotannon päätyttyä. Tanja päätti 29.11., että tämä tehdään ennen muita
 ominaisuuksia.
@@ -240,31 +242,65 @@ ominaisuuksia.
 - `docs/tuotekartta.md`:n alun tilannekuvaus vastaamaan nykytilaa
 - **Valmis kun:** linkit ja kuvat toimivat GitHubissa
 
-### P1 `[ ]` Kartoitus ja suunnitelma (issue)
-- `docs/tietosuoja.md`: mitä henkilötietoja on missä taulussa ja
-  kentässä (myös `kayttaja`, geokoodausvälimuisti, keikkojen kopiot
-  versioissa, lokit), kuka ne näkee roolin mukaan, ja mihin niitä käytetään
-- Ehdotus kolmeen asiaan, kustakin vähintään kaksi vaihtoehtoa:
-  1. **Anonymisointi pyynnöstä:** henkilön nimi, puhelin, osoite ja
-     koordinaatit korvataan (esim. "Poistettu henkilö #12"), rivi säilyy,
-     jotta vanhat ajolistat pysyvät ehjinä. Vai kova poisto?
-  2. **Säilytysaika:** esim. tuotannon henkilötiedot anonymisoidaan N
-     päivää viimeisen kuvauspäivän jälkeen. Komento vai ajastettu ajo?
-  3. **Mitä jää jäljelle:** pitääkö kustannus- ja tuntitiedot säilyttää
-     kirjanpitoa varten (työvuororaportti, vaihe Q)
-- Avaa `needs-decision`-issue, jossa on yllä olevat vaihtoehdot ja oma
-  suositus. Älä toteuta mitään tietokantaan liittyvää tässä kohdassa.
-- **Valmis kun:** dokumentti PR:nä ja issue auki
+### Päätökset (Tanja 29.11.)
 
-### P2 `[ ]` Toteutus P1:n päätöksen mukaan
-- Tee vasta, kun Tanja on vastannut P1:n issueen. Jos ei ole, ohita ja
-  siirry vaiheeseen Q.
-- Päätöksen tarkka sisältö kirjataan tähän kohtaan ennen toteutusta.
-  Mahdollinen skeemamuutos on hyväksytty vain siinä laajuudessa kuin
-  päätös sanoo.
-- **Valmis kun:** testit anonymisoinnille (vanha ajolista avautuu yhä,
-  henkilötieto ei näy missään reitissä, geokoodausvälimuistikaan ei paljasta
-  osoitetta), ja KUSKI ei voi käynnistää anonymisointia (403)
+- **Säilytysaika 90 päivää** tuotannon viimeisestä kuvauspäivästä
+- **AJURIn työvuororaportti (vaihe Q) on tuotannon virallinen
+  työaikakirjanpito.** Työaikalain mukaan se säilytetään kanneajan loppuun
+  eli kaksi vuotta sen kalenterivuoden lopusta, jolloin saatava syntyi.
+  Poisto-oikeus ei koske lakisääteisesti säilytettävää tietoa.
+- **Anonymisointi ajetaan komennolla**, ei ajastettuna. Sovellus muistuttaa,
+  kun komento pitää ajaa.
+- Anonymisointi on aitoa: tieto ylikirjoitetaan, ei vain piiloteta.
+  Rivit säilyvät, jotta vanhat ajolistat ja kustannukset pysyvät ehjinä.
+
+| Kenen tiedot | Pyynnöstä | 90 pv viimeisen kuvauspäivän jälkeen | Kanneajan jälkeen |
+|---|---|---|---|
+| Henkilö (cast, crew) | kaikki heti | kaikki | – |
+| Kuski | osoite, koordinaatit ja puhelin heti; nimi ja tunnit jäävät | osoite, koordinaatit ja puhelin | nimi ja loputkin |
+| Käyttäjätunnus | poisto tai passivointi + email ylikirjoitetaan | sama | – |
+
+"Kaikki" = nimi, rooli/titteli, puhelin, osoite, koordinaatit, huomiot.
+Lisäksi geokoodausvälimuistista poistetaan osoiterivit, joita mikään
+anonymisoimaton rivi ei enää käytä.
+
+### P1 `[ ]` Kartoitus (`docs/tietosuoja.md`)
+- Mitä henkilötietoja on missä taulussa ja kentässä (myös `kayttaja`,
+  geokoodausvälimuisti, matka-välimuisti, keikkojen tiedot versioissa,
+  lokit), kuka ne näkee roolin mukaan ja mihin niitä käytetään
+- Yllä olevat päätökset ja taulukko kirjataan dokumenttiin. Lisäksi
+  luettelo kentistä, jotka P2 ylikirjoittaa, ja mitä niihin kirjoitetaan
+  (esim. nimi → "Poistettu henkilö #12", osoite ja koordinaatit → NULL).
+- Jos P2 vaatii skeemamuutoksen (esim. `anonymisoitu_klo`-sarake), kirjaa
+  ehdotus dokumenttiin ja avaa `needs-decision`-issue. Jos ei vaadi, issueta
+  ei tarvita.
+- **Valmis kun:** dokumentti PR:nä
+
+### P2 `[ ]` Anonymisointi ja muistutus
+- Komento `python -m app.anonymisoi`:
+  - `--henkilo-id N` / `--kuski-id N`: pyynnöstä, taulukon mukaan
+  - `--erääntyneet`: kaikki, joiden 90 päivää tai kanneaika on täynnä
+  - `--kuiva-ajo` oletuksena: listaa mitä tehtäisiin. Varsinainen ajo
+    vaatii `--vahvista`.
+  - Tulostaa yhteenvedon (montako henkilöä, kuskia, käyttäjää)
+- **Muistutus:**
+  - `GET /tietosuoja/eraantyneet` (TUOTANTO, KOORDI) → montako odottaa
+    anonymisointia ja milloin seuraava erääntyy
+  - Frontissa TUOTANTO- ja KOORDI-roolille keltainen palkki, kun jotain on
+    erääntynyt: "N henkilön tiedot ovat yli 90 päivää vanhoja. Aja
+    anonymisointi (ohje)". Linkki README:n ohjeeseen.
+  - Sama tieto lokiin varoituksena sovelluksen käynnistyessä
+- Rajaus: P2 ei tee ajastettua ajoa eikä API-reittiä anonymisoinnin
+  käynnistämiseen (päätös: komento)
+- **Valmis kun:** testit
+  - pyyntö- ja eräpäiväanonymisointi henkilölle ja kuskille taulukon mukaan
+  - kuskin tunnit ja nimi säilyvät kanneajan, osoite ja puhelin eivät
+  - vanha ajolista, versiodiffi ja tulostusversio avautuvat yhä
+  - henkilötieto ei näy missään reitissä anonymisoinnin jälkeen
+  - geokoodausvälimuisti ei paljasta osoitetta
+  - kuiva-ajo ei muuta mitään
+  - muistutusreitti: oikea määrä, KUSKI 403
+  - lint + build, ohje kokeiluun
 
 ### P3 `[ ]` Tietosuojaseloste ja käyttöohje
 - `docs/tietosuojaseloste-pohja.md`: pohja, jonka tuotanto täyttää
@@ -279,6 +315,10 @@ ominaisuuksia.
 Kuskien vuorot ja viikkosaldo (37,5 h/vko) TP:n tarkistukseen ja
 vuoroilmoituksiin. Data on jo olemassa: julkaistujen versioiden keikat ja
 `paiva_kuski.toteutunut_alku/loppu`. Ei skeemamuutosta.
+
+Raportti on tuotannon virallinen työaikakirjanpito (Tanja 29.11.), joten
+siinä pitää näkyä tehdyt tunnit sekä lisä- ja ylityötunnit eriteltyinä,
+ja kuskin tunnit säilyvät anonymisoinnissa kanneajan loppuun (ks. P).
 
 Excel-vienti tehdään `openpyxl`:llä, joka on jo riippuvuutena (O1), joten
 uutta riippuvuutta ei tarvita.
