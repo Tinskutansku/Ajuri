@@ -245,9 +245,11 @@ listaa rivi riviltä juuri silloin kun on eniten kiire.
 1. **Kuskin mobiilinäkymä + statusviestintä** (spec §9) — "Kyydissä"/"Perillä"
    -napit, automaattiviestit (maskille saapumisarvio), muistutukset, offline-jono.
    Suurin päivittäinen ajansäästö optimoinnin jälkeen.
+   *Tila:* mobiilinäkymä ja kuittaukset valmiit (ROADMAP N1–N3).
+   Automaattiviestit, muistutukset ja offline-jono tekemättä.
 2. **Excel-tuonti** rekisteriin — nimi, titteli/rooli, osoite, puhelin;
    koordinaatit hoituvat geokoodauksella (vaihe E), joten tuonti on nyt
-   oikeasti käyttökelpoinen
+   oikeasti käyttökelpoinen. *Tila:* valmis (ROADMAP O1–O2).
 3. **Taksi-fallback** — sijoittamaton keikka → "merkitse taksille", näkyy
    ajolistassa TAKSI-rivinä + kustannusarvio
 4. **Työvuororaportti** — kuskien vuorot + viikkosaldo (37,5 h/vko) exportina
