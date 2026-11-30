@@ -222,7 +222,8 @@ lainkaan, vaan oman päivänsä (ks. alla).
 Frontin välilehdet kulkevat työn järjestyksessä:
 
 - **Rekisteri** — tuotannon henkilöt (näyttelijät, työryhmä) ja kuskit.
-  Osoitekenttä ehdottaa osoitteita kirjoittaessa.
+  Osoitekenttä ehdottaa osoitteita kirjoittaessa. Henkilöt voi tuoda
+  myös Excelistä esikatselun kautta (ks. [Excel-tuonti](#excel-tuonti-rekisteriin)).
 - **Pohjatiedot** — kuvauspäivän kokoaminen: call, lounas ja wrap,
   päivän lokaatiot siirtymineen sekä mukana olevat henkilöt ja kuskit autoineen
 - **Tehtävät** — "Generoi tehtävät" call timeista, generoitujen ja käsin
@@ -242,6 +243,17 @@ kyytiläiset ja heidän puhelinnumeronsa soittonappeina. Karttalinkki avaa
 puhelimen karttasovelluksen vasta napautettaessa, sovellus ei itse kutsu
 karttapalvelua. Demossa tämän näkee "Kokeile demoa → Kuskina" -napista
 (seedin henkilöillä on keksityt 040 000 xxxx -numerot).
+
+**Kuittaukset.** Kuski merkitsee keikan isolla napilla ensin
+**Kyydissä** (noudettu) ja sitten **Perillä** (jätetty). Napin alle
+jää kellonaika ("✓ Kyydissä 6.39 · ✓ Perillä 7.02"). Kuski voi viedä
+tilaa vain eteenpäin, myös suoraan perille esimerkiksi tavarakeikalla.
+Jos kuski painaa väärää nappia, koordinaattori tai tuotanto korjaa
+tilan (`POST /keikat/{id}/tila`). Perillä-tila kuittaa keikan, joten
+"kuski pois pelistä" -reoptimointi lukitsee sen eikä siirrä jo ajettua
+keikkaa toiselle. Kuitata voi vain julkaistun ajolistan keikkoja.
+
+<img src="docs/kuvakaappaukset/kuski-kuittaukset-mobiili.png" alt="Kuskin päivä puhelimella: ensimmäinen kyyti kuitattu perille, toinen kyydissä, kolmannessa Kyydissä-nappi" width="300">
 
 ### Käyttäjät ja kirjautuminen
 
@@ -298,7 +310,20 @@ Swaggerissa (`/docs`) token annetaan Authorize-napista.
 
 ### Excel-tuonti rekisteriin
 
-Henkilöt voi tuoda xlsx-tiedostosta kahdessa vaiheessa. Tiedosto lähetetään
+Rekisteri-välilehden **Tuo Excelistä** -kortissa valitaan xlsx-tiedosto,
+ja sovellus näyttää ensin esikatselun: tunnistetut sarakkeet, rivit
+tulkittuina ja huomautukset riveittäin (esim. "Tyyppi puuttui, tulkittu:
+crew" tai "Rekisterissä on jo samanniminen henkilö"). Virheelliset rivit
+näkyvät punaisina ja ohitetaan. Mitään ei tallenneta ennen kuin painaa
+"Tuo N henkilöä". Tuonnin jälkeen kortti kertoo, monelta osoitteelta
+puuttuu koordinaatit, ja **Hae koordinaatit** -nappi hakee ne erissä
+(optimointi tarvitsee ne).
+Kortista saa ladattua pohjatiedoston, jossa on oikeat sarakkeet
+(`frontend/public/henkilot-pohja.xlsx`).
+
+![Excel-tuonnin esikatselu: tunnistetut sarakkeet, neljä kelvollista riviä ja yksi ohitettava](docs/kuvakaappaukset/excel-tuonti-esikatselu.png)
+
+Saman voi tehdä API:lla kahdessa vaiheessa. Tiedosto lähetetään
 sellaisenaan pyynnön runkona (ei lomakkeena):
 
 ```
@@ -397,7 +422,8 @@ Painopisteet:
   passivoitu myöhemmin — ei saa kaatua, ja keikan tiedot on silti
   näytettävä oikein
 - **Rajapintatestit**: CRUD, tehtävägenerointi, version julkaisu ja
-  värikoodaus, versiodiffi, keikan kuittaus, kuski pois pelistä,
+  värikoodaus, versiodiffi, keikan kuittaus ja tila, Excel-tuonti
+  (myös rikkinäinen tiedosto ja zip-pommi), kuski pois pelistä,
   roolisuodatus, geokoodaus ja sen välimuisti, osoite-ehdotukset, soft delete
 - **Rinnakkaisuus**: optimointi ei jumita muita pyyntöjä (testi pitää
   GIL:ää kuten OR-Tools ja kaatuu, jos laskenta ajetaan säikeessä), ja
@@ -451,15 +477,23 @@ kirjoittaessa, soft delete kaikelle datalle, palveluaikabufferit,
 roolipohjainen kenttäsuodatus ja geokoodaus välimuisteineen.
 Lisäksi kirjautuminen (salasanat, JWT, tuotantokohtainen näkyvyys),
 kovennukset (prod-asetukset, pyyntörajoitukset, syötteiden rajat,
-haavoittuvuusskannaus CI:ssä), demojulkaisu Renderiin sekä kuskin oma
-päivänäkymä puhelimelle, jossa kuski näkee vain omat keikkansa.
+haavoittuvuusskannaus CI:ssä), demojulkaisu Renderiin, kuskin oma
+päivänäkymä puhelimelle (kuski näkee vain omat keikkansa ja kuittaa ne
+"Kyydissä" / "Perillä") sekä Excel-tuonti rekisteriin esikatseluineen.
 
-**Työn alla ja seuraavaksi** ([ROADMAP.md](ROADMAP.md)):
+**Seuraavaksi** ([ROADMAP.md](ROADMAP.md)):
 
-1. **Excel-tuonti rekisteriin** esikatselulla: backend on PR:nä (#39),
-   frontin "Tuo Excelistä" -näkymä tulee sen jälkeen
-2. **"Kyydissä" / "Perillä" -kuittaukset** kuskin näkymään: vaatii
-   tietokantamuutoksen, jonka skeemasta päätetään ensin (#38)
+1. **Tietosuoja ennen pilottia (P):** henkilötietojen kartoitus,
+   anonymisointikomento pyynnöstä ja 90 päivää viimeisen kuvauspäivän
+   jälkeen, muistutus erääntyneistä sekä tietosuojaselosteen pohja
+2. **Työvuororaportti (Q):** kuskien vuorot, ylityöportaat ja
+   viikkosaldo (37,5 h) näkymänä ja Excel-vientinä
+3. **Korjausehdotukset sijoittamattomille (R):** "Ota Kalle käyttöön,
+   +88 €" olemassa olevan optimoijan päälle
+4. **"Julkaistu versio vanhentunut" (S):** varoitus myös käsin tehdyistä
+   muutoksista julkaisun jälkeen
+5. **Taksi-fallback (T):** sijoittamaton keikka taksille
+   kustannusarvioineen
 
 Pidemmän aikavälin suunta ja perustelut ovat tiedostossa
 [docs/tuotekartta.md](docs/tuotekartta.md). Optimoijan rajapinta,

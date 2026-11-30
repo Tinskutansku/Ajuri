@@ -234,7 +234,7 @@ oikealla tuotannolla, pitää olla tapa poistaa henkilötiedot pyynnöstä ja
 tuotannon päätyttyä. Tanja päätti 29.11., että tämä tehdään ennen muita
 ominaisuuksia.
 
-### P0 `[ ]` README ja tuotekartta ajan tasalle
+### P0 `[PR #46]` README ja tuotekartta ajan tasalle
 - README:n "Tilanne ja jatkokehitys": N3 ja O1–O2 valmiiksi, seuraavaksi
   tämän ROADMAPin vaiheet P–T. Lisää README:hen lyhyt kuvaus kuittauksista
   ja Excel-tuonnin frontista, sekä kuvakaappaukset niistä

@@ -1,21 +1,30 @@
 # AJURI — Tuotekartta
 
-Tilanne: FastAPI-runko + perusdata-CRUD + päiväkohtainen CRUD +
-optimoijaservice (OR-Tools, OSRM, matka-välimuisti, reoptimointi,
-syyanalyysi, skenaariot) + tehtävägenerointi + soft delete (tehtävät sekä
-henkilöt/kuskit/lokaatiot, käyttötietoendpointein) + versioiden
-värikoodaus + bufferit + roolinäkyvyys + geokoodaus valmiina ja
-testattuna (vaiheet A–F). Lisäksi `app/seed.py` — idempotentti
-seed-skripti joka luo realistisen demo-kuvauspäivän oikeilla
-pääkaupunkiseudun koordinaateilla, ainoa tapa saada dataa softaan ilman
-käsityötä — ja `frontend/`-hakemistossa Vite + React -frontti, jossa on
-neljä välilehteä: **Rekisteri** (henkilöiden ja kuskien CRUD,
-poistodialogi näyttää käyttövaroituksen), **Pohjatiedot** (kuvauspäivän
-kokoaminen), **Tehtävät** (generointi ja käsin lisätyt erikoiskeikat) ja
-**Optimointi** (valitse päivä, optimoi, katso tulos per kuski).
+Tilanne (30.11.2026): V1 on valmis ja julkaistu demoksi Renderiin.
+Backend (FastAPI, OR-Tools-optimoija, versiointi, roolinäkyvyys,
+geokoodaus) ja frontin neljä välilehteä (**Rekisteri**, **Pohjatiedot**,
+**Tehtävät**, **Optimointi**) ovat käytössä, samoin osoite-ehdotukset,
+tulostusversio, "kuski pois pelistä" ja versiodiffi (vaiheet A–J).
 
-Backend on kokonaisuudessaan tehty. Jäljellä oleva työ (vaiheet G–J) on
-käyttöliittymää.
+Niiden jälkeen on tehty (ROADMAPin vaiheet K–O):
+
+- **Kirjautuminen (K):** salasanat (argon2), JWT, rooli tokenista,
+  käyttäjä näkee vain oman tuotantonsa datan
+- **Kovennukset (L):** prod-asetusten tarkistus, turvaotsakkeet,
+  pyyntörajoitukset, syötteiden rajat, haavoittuvuusskannaus CI:ssä
+- **Demojulkaisu (M):** Render-blueprint, "Kokeile demoa" -napit,
+  README ja arkkitehtuurikuvaus
+- **Kuskin mobiilinäkymä (N, V2 #1):** kuski näkee vain omat keikkansa
+  julkaistusta versiosta ja kuittaa ne "Kyydissä" / "Perillä"
+- **Excel-tuonti (O, V2 #2):** esikatselu, virheet riveittäin,
+  pohjatiedosto, suojaukset (tiedostotyyppi, zip-pommi, kaavat)
+
+Seuraavaksi tietosuoja ennen pilottia (P): henkilötietojen anonymisointi
+pyynnöstä ja 90 päivää viimeisen kuvauspäivän jälkeen. Tanja päätti
+29.11., että se tehdään ennen muita ominaisuuksia. Sen jälkeen V2:n
+työvuororaportti (Q), korjausehdotukset (R), vanhentuneen version
+varoitus (S) ja taksi-fallback (T). Tarkat kohdat ja hyväksymiskriteerit
+ovat [ROADMAP.md](../ROADMAP.md):ssä.
 
 ---
 
@@ -197,7 +206,7 @@ päivä kasaan → generoi → optimoi → ajolista ulos.
   kortit, lentokenttänouto)
 - Generoinnin `varoitus`-kenttä näkyviin, jos päivällä on julkaistu versio
 
-## Vaihe H — Osoitteen automaattitäydennys
+## Vaihe H — Osoitteen automaattitäydennys (valmis)
 
 Nyt osoitteen voi kirjoittaa väärin eikä käyttäjä näe mihin se osui —
 "Humalistonkatu 1" voi olla Turussa tai Helsingissä, ja ainoa palaute on
@@ -215,7 +224,12 @@ se oikeaan paikkaan.
 - Käytössä sekä Rekisterissä (henkilöt, kuskit) että Pohjatiedoissa
   (lokaatiot), siksi tehdään vasta vaiheen G jälkeen
 
-## Vaihe I — Tulostusversio ja "kuski pois pelistä"
+*Toteutus poikkesi suunnitelmasta:* Nominatimin käyttöehdot kieltävät
+automaattitäydennyksen, joten ehdotukset haetaan Photonista
+(`OsoiteEhdottaja`-abstraktio, reitti `GET /osoitteet/ehdota`).
+Nominatim jäi vain geokoodaukseen.
+
+## Vaihe I — Tulostusversio ja "kuski pois pelistä" (valmis)
 
 Molemmat pieniä, molemmat tarvitaan heti oikeassa käytössä.
 
@@ -227,7 +241,7 @@ Molemmat pieniä, molemmat tarvitaan heti oikeassa käytössä.
   käynnisty, kuski pois, uusi ajolista minuutissa. Kun korvaava auto
   löytyy, kuski takaisin peliin ja uusi optimointi.
 
-## Vaihe J — Versiodiffi
+## Vaihe J — Versiodiffi (valmis)
 
 Draft call sheet → final -työnkulun ydin: kun uusi versio syntyy, mitä
 muuttui edelliseen nähden. Ilman tätä koordi joutuu vertailemaan kahta
@@ -251,13 +265,14 @@ listaa rivi riviltä juuri silloin kun on eniten kiire.
    koordinaatit hoituvat geokoodauksella (vaihe E), joten tuonti on nyt
    oikeasti käyttökelpoinen. *Tila:* valmis (ROADMAP O1–O2).
 3. **Taksi-fallback** — sijoittamaton keikka → "merkitse taksille", näkyy
-   ajolistassa TAKSI-rivinä + kustannusarvio
+   ajolistassa TAKSI-rivinä + kustannusarvio. *Tila:* ROADMAP T1–T3.
 4. **Työvuororaportti** — kuskien vuorot + viikkosaldo (37,5 h/vko) exportina
-   TP:n tarkistukseen ja vuoroilmoituksiin
+   TP:n tarkistukseen ja vuoroilmoituksiin. *Tila:* ROADMAP Q1–Q2.
 5. **Korjausehdotukset sijoittamattomille** ("ota Kalle käyttöön, +88 €") —
-   skenaariomoottori on jo olemassa, tämä on sen paketointia
-6. Käyttäjähallinta + autentikointi (roolit oikeasti voimaan) — backend
-   valmis ROADMAPin K1–K2:ssa, kirjautumissivu K3
+   skenaariomoottori on jo olemassa, tämä on sen paketointia.
+   *Tila:* ROADMAP R1–R2.
+6. Käyttäjähallinta + autentikointi (roolit oikeasti voimaan) —
+   *Tila:* valmis (ROADMAP K1–K3)
 7. Itseoppivat bufferit toteumadatasta
 8. Max-paikat hyväksynnällä, shuttle-ikkunat, viikkosaldo optimointirajoitteena,
    asynkroninen optimointi, osastoautot hätävarana
@@ -267,9 +282,13 @@ listaa rivi riviltä juuri silloin kun on eniten kiire.
     tehtäviä muokataan käsin tai kuskeja otetaan pois tarjolta julkaisun
     jälkeen. Aikaleimavertailu (onko päivän data muuttunut version luonnin
     jälkeen) ratkaisisi tämän kerralla kaikille muutostavoille erillisten
-    kohdennettujen varoitusten sijaan.
+    kohdennettujen varoitusten sijaan. *Tila:* ROADMAP S1–S2.
+
+Ennen V2:n jatkoa tehdään tietosuoja (ROADMAP vaihe P): rekisterissä on
+oikeiden ihmisten nimiä, osoitteita ja puhelinnumeroita, ja ne pitää
+voida anonymisoida pyynnöstä ja säilytysajan jälkeen ennen pilottia.
 11. Pieniä: tietokantayhteyden virhe → 503 raakan tracebackin sijaan,
-    `GET /` → tervetulovastaus 404:n sijaan
+    `GET /` → tervetulovastaus 404:n sijaan. *Tila:* molemmat valmiit.
 
 ## Pitchi (kun tätä esitellään alan ihmisille)
 
