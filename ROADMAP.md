@@ -276,7 +276,41 @@ anonymisoimaton rivi ei enää käytä.
   ei tarvita.
 - **Valmis kun:** dokumentti PR:nä
 
-### P2 `[odottaa päätöstä #47]` Anonymisointi ja muistutus
+### P1b `[ ]` KUSKI näkee vain omien kyytiläistensä tiedot
+P1-kartoitus löysi: `GET /henkilot` ja `GET /kuskit` palauttavat
+KUSKI-roolille kaikkien henkilöiden ja kuskien puhelinnumerot ja
+kotiosoitteet. N1 rajasi vain versiot ja keikat.
+
+**Esihyväksytty (Tanja 1.12., PR #47, päätös 3A):** roolinäkyvyyden
+muutos (`app/omistus.py`, `app/response_filter.py`) tämän kohdan
+mukaisesti.
+
+- KUSKI näkee henkilöistä vain ne, jotka ovat hänen omissa keikoissaan
+  julkaistuissa versioissa. Muut henkilöt → 404 (kuten N1:ssä).
+- KUSKI näkee kuskeista oman rivinsä kokonaan, muista vain id:n ja nimen
+  (ei puhelinta, kotiosoitetta eikä koordinaatteja).
+- Sama rajaus tehtäviin (`GET /tehtavat`: vain omien keikkojen tehtävät)
+  ja päivän henkilöihin (`GET /paiva-henkilot`: vain omat kyytiläiset),
+  koska niissäkin on osoitteet ja huomiot.
+- Kuskin päivänäkymä (`frontend/src/KuskinPaiva.jsx`) toimii rajatulla
+  datalla: kyytiläisten nimet ja puhelinnumerot näkyvät edelleen.
+- API-sopimus ei muutu TUOTANTO- ja KOORDI-rooleille.
+- **Valmis kun:** testit jokaiselle rajatulle reitille (oma kyytiläinen
+  näkyy, muu ei; toisen kuskin puhelin ja osoite eivät näy), lint + build,
+  ohje kokeiluun demokuskilla
+
+### P2 `[ ]` Anonymisointi ja muistutus
+**Päätetty (Tanja 1.12., PR #47):**
+- **1B:** 90 päivää lasketaan vain tuotannon `paattyy`-päivästä. Jos sitä
+  ei ole asetettu, tuotannon tiedot eivät erääny, ja muistutus kehottaa
+  asettamaan päättymispäivän.
+- **2A:** 90 päivän kohdalla tyhjennetään myös tuotannon vapaat tekstit
+  (päivien huomiot, versioiden kommentit, tehtävien huomiot) ja poistetaan
+  matka-välimuistin rivit, joiden piste on anonymisoidun osoitteen
+  koordinaatti eikä mikään muu rivi käytä sitä. Pyynnöstä tehtävässä
+  anonymisoinnissa vain henkilön omat tehtävät.
+- Kentät ja arvot: `docs/tietosuoja.md` kohta 4. Skeemamuutosta ei tarvita.
+
 - Komento `python -m app.anonymisoi`:
   - `--henkilo-id N` / `--kuski-id N`: pyynnöstä, taulukon mukaan
   - `--erääntyneet`: kaikki, joiden 90 päivää tai kanneaika on täynnä
@@ -300,6 +334,9 @@ anonymisoimaton rivi ei enää käytä.
   - geokoodausvälimuisti ei paljasta osoitetta
   - kuiva-ajo ei muuta mitään
   - muistutusreitti: oikea määrä, KUSKI 403
+  - tuotanto ilman `paattyy`-päivää ei erääny, ja muistutus kertoo sen
+  - vapaat tekstit tyhjenevät ja matka-välimuistin rivit poistuvat 90 pv
+    kohdalla, mutta lokaatioiden pisteet jäävät
   - lint + build, ohje kokeiluun
 
 ### P3 `[ ]` Tietosuojaseloste ja käyttöohje

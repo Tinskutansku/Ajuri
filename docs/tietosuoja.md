@@ -10,8 +10,8 @@ anonymisointi (ROADMAP P2) ylikirjoittaa.
 > vastaa siitä, että ne vastaavat sen omaa tulkintaa.
 
 Tila 1.12.2026: kartoitus valmis, anonymisointia (P2) ei ole vielä
-toteutettu. Kohdassa [Avoimet kysymykset](#avoimet-kysymykset) on kolme
-asiaa, joihin P2 tarvitsee Tanjan vastauksen.
+toteutettu. Kartoituksen herättämät kolme kysymystä on päätetty, ks.
+[Päätökset 1.12.2026](#päätökset-1122026).
 
 ---
 
@@ -119,7 +119,7 @@ vanhat ajolistat, versiodiffin ja tulostusversion.
 | Taulu | Sisältö | Laji | Huomio |
 |---|---|---|---|
 | `geokoodi` | `osoite` (normalisoitu: pienet kirjaimet, välilyönnit siistitty), `lat`, `lon` | HT, S | Avain on osoite itse. Rivi ei linkity henkilöön, mutta kotiosoite on luettavissa suoraan. Positiivinen osuma ei vanhene koskaan. |
-| `matka` | `mista_lat/lon`, `mihin_lat/lon` (pyöristetty 4 desimaaliin ≈ 10 m), ajoaika, matka | S | Ei osoitetta eikä linkkiä henkilöön. Kodin koordinaatti on silti tallessa noin 10 metrin tarkkuudella. Ks. [kysymys 2](#avoimet-kysymykset). |
+| `matka` | `mista_lat/lon`, `mihin_lat/lon` (pyöristetty 4 desimaaliin ≈ 10 m), ajoaika, matka | S | Ei osoitetta eikä linkkiä henkilöön. Kodin koordinaatti on silti tallessa noin 10 metrin tarkkuudella. Poistetaan anonymisoinnissa (päätös 2A). |
 
 ### Muut paikat tietokannan ulkopuolella
 
@@ -157,8 +157,8 @@ KUSKI-roolille edelleen **kaikkien** henkilöiden ja kuskien puhelinnumerot
 ja kotiosoitteet. Tarkistettu testiajolla 1.12.2026. Kuskin päivänäkymä
 (`frontend/src/KuskinPaiva.jsx`) hakee `/henkilot`-listan näyttääkseen
 omien kyytiläisten puhelinnumerot, joten rajaus vaatii myös
-frontin muutoksen. Roolinäkyvyyden muutos ei ole esihyväksytty
-(CLAUDE.md), joten se on [kysymys 3](#avoimet-kysymykset).
+frontin muutoksen. Tanja päätti 1.12. rajata näkyvyyden omiin
+kyytiläisiin (päätös 3A). Toteutus on ROADMAPin kohta P1b.
 
 ---
 
@@ -221,13 +221,35 @@ yhteystiedot.
 - `geokoodi`: poistetaan rivit, joiden osoitetta (normalisoituna) ei
   enää käytä mikään anonymisoimaton `henkilo.osoite`, `kuski.koti_osoite`,
   `lokaatio.osoite`, `tehtava.mista_osoite` tai `tehtava.mihin_osoite`.
-- `matka`: ks. [kysymys 2](#avoimet-kysymykset).
+- `matka`: poistetaan rivit, joiden alku- tai loppupiste on
+  anonymisoidun rivin koordinaatti (pyöristettynä 4 desimaaliin) eikä
+  mikään anonymisoimaton henkilö, kuski, lokaatio tai tehtävä käytä samaa
+  pistettä (päätös 2A). Poistetut rivit haetaan OSRM:stä uudelleen, jos
+  niitä tarvitaan.
+
+### Vapaat tekstit (päätös 2A)
+
+| Tilanne | Mitä tyhjennetään (`NULL`) |
+|---|---|
+| Henkilö pyynnöstä | henkilön omien tehtävien `huomiot` ja hänen `paiva_henkilo.huomiot` (yllä) |
+| Tuotannon 90 pv täynnä | kaikkien tuotannon päivien `kuvauspaiva.huomiot`, kaikkien versioiden `ajolista_versio.kommentti` ja kaikkien tehtävien `tehtava.huomiot` |
+
+Ajoneuvojen ja lokaatioiden tekstit (`ajoneuvo.huomiot`,
+`lokaatio.ajo_ohjeet`) jäävät, koska ne kuvaavat autoa tai paikkaa eivätkä
+ihmistä.
 
 ### Milloin 90 päivää on täynnä
 
 P2 laskee erääntymisen tuotannoittain:
-`viimeinen kuvauspäivä + 90 pv < tänään`. Viimeisen kuvauspäivän
-määritelmä on [kysymys 1](#avoimet-kysymykset).
+`tuotanto.paattyy + 90 pv < tänään` (päätös 1B). Kuvauspäivien
+päivämääriä ei käytetä, jotta keskeneräinen tuotanto ei erääny liian
+aikaisin.
+
+Jos tuotannolla ei ole `paattyy`-päivää, sen tiedot eivät erääny
+koskaan. Muistutus (`GET /tietosuoja/eraantyneet` ja frontin palkki)
+kertoo silloin, että päättymispäivä puuttuu, kun tuotannon viimeisestä
+kuvauspäivästä on kulunut yli 90 päivää. Kanneaika lasketaan edelleen
+kuskin viimeisestä työpäivästä (kohta 1).
 
 ---
 
@@ -235,8 +257,7 @@ määritelmä on [kysymys 1](#avoimet-kysymykset).
 
 **Ei vaadi.** Kaikki tarvittava on jo tauluissa:
 
-- Erääntyminen lasketaan `kuvauspaiva.pvm`:stä (ja tarvittaessa
-  `tuotanto.paattyy`:stä).
+- Erääntyminen lasketaan `tuotanto.paattyy`:stä.
 - Kanneaika lasketaan kuskin viimeisestä `paiva_kuski`-rivin päivästä.
 - Se, onko rivi jo anonymisoitu, näkyy kentistä: henkilöllä on
   paikkamerkkinimi ja tyhjät yhteystiedot. Anonymisointi on
@@ -252,19 +273,14 @@ aluksi, joten issueta ei avattu.
 
 ---
 
-## Avoimet kysymykset
+## Päätökset 1.12.2026
 
-P2 tarvitsee vastauksen kysymyksiin 1 ja 2. Kysymys 3 on erillinen
-korjaus. Vastaa PR:ssä, jossa tämä dokumentti tuli.
+Tanja vastasi kartoituksen kysymyksiin PR #47:ssä.
 
-1. **Mikä on "viimeinen kuvauspäivä"?** Tietokannassa on kaksi
-   ehdokasta: viimeisin `kuvauspaiva.pvm` ja `tuotanto.paattyy`
-   (valinnainen). Jos tuotanto on kesken eikä tulevia päiviä ole vielä
-   lisätty, pelkkä viimeisin `pvm` voisi erääntyä liian aikaisin, ja
-   anonymisointia ei voi perua.
-2. **Ulottuuko anonymisointi päätöstaulukon ulkopuolelle?** Taulukko
-   kattaa nimet ja yhteystiedot. Henkilötietoa voi olla myös vapaissa
-   teksteissä (`kuvauspaiva.huomiot`, `ajolista_versio.kommentti`,
-   käsin lisättyjen tehtävien `huomiot`) ja kodin koordinaatteina
-   matka-välimuistissa.
-3. **KUSKI näkee kaikkien yhteystiedot.** Ks. kohta 3.
+1. **Viimeinen kuvauspäivä = tuotannon `paattyy`-päivä (1B).** Ilman
+   päättymispäivää mikään ei erääny, ja muistutus kehottaa asettamaan sen.
+   Ks. kohta 4, "Milloin 90 päivää on täynnä".
+2. **Anonymisointi tyhjentää myös vapaat tekstit ja matka-välimuistin
+   (2A).** Ks. kohta 4, "Välimuisti" ja "Vapaat tekstit".
+3. **KUSKI näkee vain omien kyytiläistensä tiedot (3A).** Toteutus on
+   ROADMAPin kohta P1b.
