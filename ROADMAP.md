@@ -264,7 +264,7 @@ ominaisuuksia.
 Lisäksi geokoodausvälimuistista poistetaan osoiterivit, joita mikään
 anonymisoimaton rivi ei enää käytä.
 
-### P1 `[ ]` Kartoitus (`docs/tietosuoja.md`)
+### P1 `[PR #47]` Kartoitus (`docs/tietosuoja.md`)
 - Mitä henkilötietoja on missä taulussa ja kentässä (myös `kayttaja`,
   geokoodausvälimuisti, matka-välimuisti, keikkojen tiedot versioissa,
   lokit), kuka ne näkee roolin mukaan ja mihin niitä käytetään
@@ -276,7 +276,7 @@ anonymisoimaton rivi ei enää käytä.
   ei tarvita.
 - **Valmis kun:** dokumentti PR:nä
 
-### P2 `[ ]` Anonymisointi ja muistutus
+### P2 `[odottaa päätöstä #47]` Anonymisointi ja muistutus
 - Komento `python -m app.anonymisoi`:
   - `--henkilo-id N` / `--kuski-id N`: pyynnöstä, taulukon mukaan
   - `--erääntyneet`: kaikki, joiden 90 päivää tai kanneaika on täynnä
