@@ -1,0 +1,286 @@
+# Tietosuoja: henkilötietojen kartoitus (ROADMAP P1)
+
+Tämä dokumentti kertoo, mitä henkilötietoja AJURI käsittelee, missä ne
+ovat, kuka ne näkee ja mihin niitä käytetään. Lisäksi siinä on Tanjan
+29.11.2026 tekemät säilytyspäätökset ja tarkka luettelo kentistä, jotka
+anonymisointi (ROADMAP P2) ylikirjoittaa.
+
+> Tämä on tekninen kartoitus, ei juridinen arvio. Säilytysajat ja
+> kanneaika on kirjattu Tanjan päätöksinä. Rekisterinpitäjä (tuotantoyhtiö)
+> vastaa siitä, että ne vastaavat sen omaa tulkintaa.
+
+Tila 1.12.2026: kartoitus valmis, anonymisointia (P2) ei ole vielä
+toteutettu. Kartoituksen herättämät kolme kysymystä on päätetty, ks.
+[Päätökset 1.12.2026](#päätökset-1122026).
+
+---
+
+## 1. Päätökset (Tanja 29.11.2026)
+
+- **Säilytysaika 90 päivää** tuotannon viimeisestä kuvauspäivästä.
+- **Työvuororaportti (vaihe Q) on tuotannon virallinen
+  työaikakirjanpito.** Se säilytetään kanneajan loppuun eli kaksi vuotta
+  sen kalenterivuoden lopusta, jolloin saatava syntyi. Poisto-oikeus ei
+  koske lakisääteisesti säilytettävää tietoa.
+- **Anonymisointi ajetaan komennolla**, ei ajastettuna. Sovellus
+  muistuttaa, kun komento pitää ajaa.
+- **Anonymisointi on aitoa:** tieto ylikirjoitetaan, ei vain piiloteta.
+  Rivit säilyvät, jotta vanhat ajolistat ja kustannukset pysyvät ehjinä.
+
+| Kenen tiedot | Pyynnöstä | 90 pv viimeisen kuvauspäivän jälkeen | Kanneajan jälkeen |
+|---|---|---|---|
+| Henkilö (cast, crew) | kaikki heti | kaikki | – |
+| Kuski | osoite, koordinaatit ja puhelin heti; nimi ja tunnit jäävät | osoite, koordinaatit ja puhelin | nimi ja loputkin |
+| Käyttäjätunnus | poisto tai passivointi + email ylikirjoitetaan | sama | – |
+
+"Kaikki" = nimi, rooli/titteli, puhelin, osoite, koordinaatit, huomiot.
+Lisäksi geokoodausvälimuistista poistetaan osoiterivit, joita mikään
+anonymisoimaton rivi ei enää käytä.
+
+### Kanneajan laskeminen
+
+Kuskin saatava syntyy jokaisena työpäivänä. Kuskin nimi ja tunnit
+säilytetään siihen asti, että **viimeisen** työpäivän kanneaika on
+kulunut. Esimerkki: viimeinen työpäivä 15.11.2026 → kanneaika päättyy
+31.12.2028 → nimi anonymisoidaan aikaisintaan 1.1.2029.
+
+Työpäivä = kuvauspäivä, jolla kuski on päivän kuskilistalla
+(`paiva_kuski`). Tunnit lasketaan julkaistun version keikoista ja
+toteutuneista ajoista (vaihe Q).
+
+---
+
+## 2. Henkilötiedot tauluittain
+
+Merkinnät:
+- **HT** = henkilötieto suoraan (nimi, puhelin, osoite, email)
+- **S** = sijaintitieto, josta voi päätellä kodin (koordinaatit)
+- **V** = vapaa teksti, johon käyttäjä voi kirjoittaa mitä tahansa,
+  myös henkilötietoja tai terveystietoja ("Näyttelijä X sairastui")
+- **L** = linkki henkilöön id:llä (ei itsessään tunnista ketään, kun
+  linkitetty rivi on anonymisoitu)
+
+### Perusdata
+
+| Taulu | Kenttä | Laji | Käyttötarkoitus |
+|---|---|---|---|
+| `henkilo` | `nimi` | HT | Ajolista, kuskin päivänäkymä, tulostus |
+| | `roolinimi` (cast), `titteli` (crew) | HT | Tunnistaminen ajolistassa |
+| | `puhelin` | HT | Kuski soittaa noudossa |
+| | `osoite` | HT | Nouto- ja paluuosoite (koti tai hotelli) |
+| | `lat`, `lon` | S | Optimointi |
+| | `huomiot` | V | Kuskin ohjeet |
+| | `oletus_oma_auto`, `oletus_yksin`, `nouto_bufferi_min`, `max_etuajassa_min` | – | Optimoinnin asetukset (eivät tunnista) |
+| `kuski` | `nimi` | HT | Ajolista, työvuororaportti |
+| | `puhelin` | HT | Koordin yhteydenpito |
+| | `koti_osoite` | HT | Päivän alku- ja loppupiste |
+| | `koti_lat`, `koti_lon` | S | Optimointi (pakollinen: ilman niitä optimointi antaa 422) |
+| | `sopimus`, `tuntihinta_eur` | HT* | Kustannuslaskenta. *Palkkatieto on henkilötietoa, kun nimi on vielä tallessa. |
+| `kayttaja` | `email` | HT | Kirjautuminen |
+| | `nimi` | HT | Yläpalkki |
+| | `salasana_hash` | – | Kirjautuminen (argon2, ei palautettavissa) |
+| | `viimeksi_kirjautunut` | HT | Lokitieto käyttäjän toiminnasta |
+| | `kuski_id` | L | KUSKI-roolin omat keikat |
+| `ajoneuvo` | `rekisteri`, `nimi`, `huomiot` | (HT), V | Yleensä yhtiön auto. Osastojen omat autot voivat olla yksityishenkilön autoja, jolloin rekisterinumero on henkilötieto. |
+| `lokaatio` | `nimi`, `osoite`, `lat`, `lon`, `ajo_ohjeet` | (HT), V | Kuvauspaikka. Voi olla yksityiskoti ("Hamarin talo"). |
+
+### Päiväkohtainen data
+
+| Taulu | Kenttä | Laji | Käyttötarkoitus |
+|---|---|---|---|
+| `kuvauspaiva` | `huomiot` | V | Päivän yleiset huomiot |
+| `paiva_henkilo` | `henkilo_id` | L | Kuka on mukana päivänä |
+| | `oma_call`, `siirtyma_klo`, `oma_auto`, `ei_paluuta` | – | Aikataulu (yhdessä nimen kanssa kertoo työpäivän) |
+| | `huomiot` | V | "muistuta matkatavarat" |
+| `paiva_kuski` | `kuski_id`, `ajoneuvo_id` | L | Kuka ajaa ja millä autolla |
+| | `vuoro_aikaisintaan/viimeistaan`, `toteutunut_alku/loppu` | HT* | **Työaikakirjanpito.** *Henkilötietoa, kun kuskin nimi on tallessa. Säilytetään kanneajan loppuun. |
+| `tehtava` | `nimi` | **HT** | **Snapshot:** tehtävägenerointi kopioi henkilön nimen, esim. "Nouto: Matti Meikäläinen" (`app/routers/tehtava_generointi.py`). |
+| | `mista_osoite`, `mihin_osoite` | **HT** | **Snapshot:** henkilön kotiosoite kopioituu nouto- ja paluutehtäviin. Ei muutu, vaikka henkilön osoitetta muutetaan. |
+| | `mista_lat/lon`, `mihin_lat/lon` | **S** | Snapshot koordinaateista |
+| | `henkilo_id` | L | Yhteystiedot ajolistaan |
+| | `huomiot` | V | "lento laskeutuu 15:25" |
+| | `lukittu_kuski_id` | L | "Tiina hakee aina X:n" |
+
+### Versiot ja keikat
+
+| Taulu | Kenttä | Laji | Käyttötarkoitus |
+|---|---|---|---|
+| `ajolista_versio` | `luoja_id` | L | Kuka optimoi |
+| | `kommentti` | V | Esimerkkiteksti koodissa on "Näyttelijä X sairastui, v2", eli **terveystieto** on mahdollinen. |
+| `keikka` | `tehtava_id`, `paiva_kuski_id` | L | Kenet kuski hakee ja milloin |
+| | `kyydissa_klo`, `perilla_klo`, `tila` | HT* | Kuskin kuittaukset. Kertovat, missä kuski ja kyytiläinen olivat milloinkin. |
+
+Keikoissa ei ole omia nimi- tai osoitekenttiä. Ne näyttävät nimen ja
+osoitteen tehtävän kautta, joten tehtävän anonymisointi anonymisoi myös
+vanhat ajolistat, versiodiffin ja tulostusversion.
+
+### Välimuistit
+
+| Taulu | Sisältö | Laji | Huomio |
+|---|---|---|---|
+| `geokoodi` | `osoite` (normalisoitu: pienet kirjaimet, välilyönnit siistitty), `lat`, `lon` | HT, S | Avain on osoite itse. Rivi ei linkity henkilöön, mutta kotiosoite on luettavissa suoraan. Positiivinen osuma ei vanhene koskaan. |
+| `matka` | `mista_lat/lon`, `mihin_lat/lon` (pyöristetty 4 desimaaliin ≈ 10 m), ajoaika, matka | S | Ei osoitetta eikä linkkiä henkilöön. Kodin koordinaatti on silti tallessa noin 10 metrin tarkkuudella. Poistetaan anonymisoinnissa (päätös 2A). |
+
+### Muut paikat tietokannan ulkopuolella
+
+| Paikka | Mitä | Huomio |
+|---|---|---|
+| Palvelimen loki (Render) | `logger.exception("Geokoodaus epäonnistui osoitteelle %r", osoite)` (`app/services/geokoodaus_cache.py`) | **Osoite päätyy lokiin**, kun geokoodaus kaatuu. Korjaus: jätä osoite pois viestistä. Ehdotan tätä P2:een. |
+| Palvelimen loki (uvicorn access log) | IP-osoite ja pyynnön polku kyselyparametreineen | `GET /osoitteet/ehdota?q=...` → **kirjoitettu osoite päätyy access-lokiin**. Korjaus vaatii uvicornin lokiasetuksen muutoksen (deploy-asetus, ei esihyväksytty). |
+| Palvelimen loki (500-virheet) | `logger.exception` tracebackin kanssa | SQLAlchemyn virheviestit voivat sisältää SQL-parametreja, eli nimiä tai osoitteita. Vastaukseen ne eivät päädy (L1). |
+| Pyyntörajoitukset (`app/rajoitukset.py`) | IP-osoite ja käyttäjä-id laskurin avaimena | Vain prosessin muistissa, nollautuu minuutissa ja uudelleenkäynnistyksessä. |
+| JWT-token | käyttäjä-id, rooli, tuotanto-id | Ei nimeä eikä emailia. |
+| Selaimen `sessionStorage` (`frontend/src/istunto.js`) | token ja kirjautunut käyttäjä (email, nimi) | Häviää, kun välilehti suljetaan (K3). |
+| Excel-tuonti | ladattu tiedosto | Ei tallenneta. Esikatselu lukee muistissa, vahvistus tallentaa vain rivit. |
+| Ulkoiset palvelut | Photon (osoite-ehdotukset: kirjoitettu teksti), Nominatim (geokoodaus: osoite), OSRM (reititys: koordinaatit) | Osoitteet ja koordinaatit lähtevät kolmansille osapuolille. Tämä kuuluu tietosuojaselosteeseen (P3). Pyynnöissä ei ole nimiä. |
+| Varmuuskopiot | Render Postgres | Anonymisointi ei ulotu jo otettuihin varmuuskopioihin. Varmuuskopioiden säilytysaika pitää kertoa selosteessa (P3). |
+
+---
+
+## 3. Kuka näkee mitä (tila 1.12.2026)
+
+Kaikki roolit näkevät vain oman tuotantonsa datan (K2).
+
+| Tieto | TUOTANTO | KOORDI | KUSKI |
+|---|---|---|---|
+| Henkilöiden nimet, puhelimet, osoitteet, koordinaatit, huomiot (`GET /henkilot`) | ✅ | ✅ | ✅ **kaikki henkilöt** (vain bufferikentät piilossa) |
+| Kuskien nimet, puhelimet, kotiosoitteet (`GET /kuskit`) | ✅ | ✅ | ✅ **kaikki kuskit** (tuntihinta ja bufferi piilossa) |
+| Tehtävät osoitteineen (`GET /tehtavat`) | ✅ | ✅ | ✅ kaikki päivän tehtävät |
+| Päivän henkilöt ja kuskit, toteutuneet ajat | ✅ | ✅ | ✅ |
+| Ajolistaversiot ja keikat | ✅ | ✅ | vain julkaistut, vain omat keikat (N1) |
+| Kustannukset ja tuntihinnat | ✅ | ✅ | ❌ |
+| Käyttäjät | vain oma tunnus (`GET /auth/mina`) | sama | sama |
+
+**Havainto:** N1 rajasi kuskin näkymän omiin keikkoihin vain versioissa
+ja keikoissa. Rekisterin ja päiväkohtaisen datan reitit palauttavat
+KUSKI-roolille edelleen **kaikkien** henkilöiden ja kuskien puhelinnumerot
+ja kotiosoitteet. Tarkistettu testiajolla 1.12.2026. Kuskin päivänäkymä
+(`frontend/src/KuskinPaiva.jsx`) hakee `/henkilot`-listan näyttääkseen
+omien kyytiläisten puhelinnumerot, joten rajaus vaatii myös
+frontin muutoksen. Tanja päätti 1.12. rajata näkyvyyden omiin
+kyytiläisiin (päätös 3A). Toteutus on ROADMAPin kohta P1b.
+
+---
+
+## 4. Mitä anonymisointi (P2) ylikirjoittaa
+
+Periaate: rivit säilyvät, henkilötieto ylikirjoitetaan. Ei-tyhjät
+pakolliset kentät saavat paikkamerkin, valinnaiset kentät `NULL`. `#n`
+on rivin oma id, jotta vanhassa ajolistassa erottuu, että kyse oli eri
+ihmisistä.
+
+### Henkilö (pyynnöstä ja 90 pv)
+
+| Kenttä | Uusi arvo |
+|---|---|
+| `henkilo.nimi` | `Poistettu henkilö #12` |
+| `henkilo.roolinimi`, `titteli`, `puhelin`, `osoite`, `lat`, `lon`, `huomiot` | `NULL` |
+| `henkilo.aktiivinen` | `false` (piiloon listoista) |
+| `paiva_henkilo.huomiot` (kaikki henkilön rivit) | `NULL` |
+| `tehtava.nimi` (tehtävät, joissa `henkilo_id` = henkilö) | nimiosa korvataan: `Nouto: Poistettu henkilö #12` |
+| `tehtava.mista_osoite` / `mihin_osoite`, jos se on henkilön osoite | `""` (sarake on pakollinen; generointi käyttää samaa tyhjää arvoa puuttuvalle osoitteelle) |
+| vastaavat `tehtava.*_lat`, `*_lon` | `NULL` |
+| `tehtava.huomiot` (henkilön tehtävät) | `NULL` |
+
+Lokaation osoite tehtävän toisessa päässä jää ennalleen: se on
+kuvauspaikka, ei henkilön tieto.
+
+Tehtävän nimi on vapaata tekstiä, kun tehtävä on lisätty käsin. P2
+korvaa nimestä henkilön nykyisen nimen. Jos käsin kirjoitettu nimi ei
+sisällä sitä (esim. kutsumanimi), koko nimi korvataan muodolla
+`Tehtävä #id (poistettu henkilö)`.
+
+### Kuski
+
+| Kenttä | Pyynnöstä ja 90 pv | Kanneajan jälkeen |
+|---|---|---|
+| `kuski.puhelin`, `koti_osoite`, `koti_lat`, `koti_lon` | `NULL` | (jo tyhjä) |
+| `kuski.nimi` | säilyy | `Poistettu kuski #5` |
+| `kuski.aktiivinen` | `false` (ilman kotikoordinaatteja optimointi ei onnistu) | `false` |
+| `kuski.sopimus`, `tuntihinta_eur`, `paiva_kuski.*`, `keikka.*` | säilyvät (tunnit ja kustannukset) | säilyvät, mutta eivät enää yhdisty nimeen |
+
+Jos pyynnöstä anonymisoitava kuski on tulevan päivän kuskilistalla,
+kuiva-ajo varoittaa siitä.
+
+### Käyttäjätunnus
+
+| Kenttä | Uusi arvo |
+|---|---|
+| `kayttaja.email` | `poistettu-<id>@poistettu.invalid` (uniikki, `.invalid` ei voi olla oikea osoite) |
+| `kayttaja.nimi` | `Poistettu käyttäjä #<id>` |
+| `kayttaja.salasana_hash`, `viimeksi_kirjautunut` | `NULL` |
+| `kayttaja.aktiivinen` | `false` |
+
+Tunnusta ei poisteta, koska `ajolista_versio.luoja_id` viittaa siihen.
+Passivointi ja ylikirjoitus täyttävät päätöksen ("poisto tai
+passivointi"). KUSKI-roolin tunnus anonymisoidaan samalla kun kuskin
+yhteystiedot.
+
+### Välimuisti
+
+- `geokoodi`: poistetaan rivit, joiden osoitetta (normalisoituna) ei
+  enää käytä mikään anonymisoimaton `henkilo.osoite`, `kuski.koti_osoite`,
+  `lokaatio.osoite`, `tehtava.mista_osoite` tai `tehtava.mihin_osoite`.
+- `matka`: poistetaan rivit, joiden alku- tai loppupiste on
+  anonymisoidun rivin koordinaatti (pyöristettynä 4 desimaaliin) eikä
+  mikään anonymisoimaton henkilö, kuski, lokaatio tai tehtävä käytä samaa
+  pistettä (päätös 2A). Poistetut rivit haetaan OSRM:stä uudelleen, jos
+  niitä tarvitaan.
+
+### Vapaat tekstit (päätös 2A)
+
+| Tilanne | Mitä tyhjennetään (`NULL`) |
+|---|---|
+| Henkilö pyynnöstä | henkilön omien tehtävien `huomiot` ja hänen `paiva_henkilo.huomiot` (yllä) |
+| Tuotannon 90 pv täynnä | kaikkien tuotannon päivien `kuvauspaiva.huomiot`, kaikkien versioiden `ajolista_versio.kommentti` ja kaikkien tehtävien `tehtava.huomiot` |
+
+Ajoneuvojen ja lokaatioiden tekstit (`ajoneuvo.huomiot`,
+`lokaatio.ajo_ohjeet`) jäävät, koska ne kuvaavat autoa tai paikkaa eivätkä
+ihmistä.
+
+### Milloin 90 päivää on täynnä
+
+P2 laskee erääntymisen tuotannoittain:
+`tuotanto.paattyy + 90 pv < tänään` (päätös 1B). Kuvauspäivien
+päivämääriä ei käytetä, jotta keskeneräinen tuotanto ei erääny liian
+aikaisin.
+
+Jos tuotannolla ei ole `paattyy`-päivää, sen tiedot eivät erääny
+koskaan. Muistutus (`GET /tietosuoja/eraantyneet` ja frontin palkki)
+kertoo silloin, että päättymispäivä puuttuu, kun tuotannon viimeisestä
+kuvauspäivästä on kulunut yli 90 päivää. Kanneaika lasketaan edelleen
+kuskin viimeisestä työpäivästä (kohta 1).
+
+---
+
+## 5. Vaatiiko P2 skeemamuutoksen?
+
+**Ei vaadi.** Kaikki tarvittava on jo tauluissa:
+
+- Erääntyminen lasketaan `tuotanto.paattyy`:stä.
+- Kanneaika lasketaan kuskin viimeisestä `paiva_kuski`-rivin päivästä.
+- Se, onko rivi jo anonymisoitu, näkyy kentistä: henkilöllä on
+  paikkamerkkinimi ja tyhjät yhteystiedot. Anonymisointi on
+  idempotentti: toinen ajo ei muuta mitään.
+- Muistutusreitti (`GET /tietosuoja/eraantyneet`) laskee erääntyneet,
+  joilla on vielä jokin henkilötietokenttä täytettynä.
+
+Valinnainen parannus myöhemmin: `anonymisoitu_klo`-sarake henkilölle,
+kuskille ja käyttäjälle. Se toisi kirjanpidon siitä, milloin
+anonymisointi tehtiin (osoitusvelvollisuus), ja tekisi tarkistuksesta
+suoraviivaisemman. Komennon tuloste ja palvelimen loki riittävät tähän
+aluksi, joten issueta ei avattu.
+
+---
+
+## Päätökset 1.12.2026
+
+Tanja vastasi kartoituksen kysymyksiin PR #47:ssä.
+
+1. **Viimeinen kuvauspäivä = tuotannon `paattyy`-päivä (1B).** Ilman
+   päättymispäivää mikään ei erääny, ja muistutus kehottaa asettamaan sen.
+   Ks. kohta 4, "Milloin 90 päivää on täynnä".
+2. **Anonymisointi tyhjentää myös vapaat tekstit ja matka-välimuistin
+   (2A).** Ks. kohta 4, "Välimuisti" ja "Vapaat tekstit".
+3. **KUSKI näkee vain omien kyytiläistensä tiedot (3A).** Toteutus on
+   ROADMAPin kohta P1b.
