@@ -137,28 +137,32 @@ vanhat ajolistat, versiodiffin ja tulostusversion.
 
 ---
 
-## 3. Kuka näkee mitä (tila 1.12.2026)
+## 3. Kuka näkee mitä (tila 3.12.2026, P1b)
 
 Kaikki roolit näkevät vain oman tuotantonsa datan (K2).
 
 | Tieto | TUOTANTO | KOORDI | KUSKI |
 |---|---|---|---|
-| Henkilöiden nimet, puhelimet, osoitteet, koordinaatit, huomiot (`GET /henkilot`) | ✅ | ✅ | ✅ **kaikki henkilöt** (vain bufferikentät piilossa) |
-| Kuskien nimet, puhelimet, kotiosoitteet (`GET /kuskit`) | ✅ | ✅ | ✅ **kaikki kuskit** (tuntihinta ja bufferi piilossa) |
-| Tehtävät osoitteineen (`GET /tehtavat`) | ✅ | ✅ | ✅ kaikki päivän tehtävät |
-| Päivän henkilöt ja kuskit, toteutuneet ajat | ✅ | ✅ | ✅ |
+| Henkilöiden nimet, puhelimet, osoitteet, koordinaatit, huomiot (`GET /henkilot`) | ✅ | ✅ | vain omat kyytiläiset (P1b), bufferikentät piilossa |
+| Kuskien nimet, puhelimet, kotiosoitteet (`GET /kuskit`) | ✅ | ✅ | oma rivi (tuntihinta ja bufferi piilossa); muista vain id ja nimi (P1b) |
+| Tehtävät osoitteineen (`GET /tehtavat`) | ✅ | ✅ | vain omien keikkojen tehtävät (P1b) |
+| Päivän henkilöt (`GET /paiva-henkilot`) | ✅ | ✅ | vain omat kyytiläiset sinä päivänä (P1b) |
+| Päivän kuskit, toteutuneet ajat (`GET /paiva-kuskit`) | ✅ | ✅ | ✅ (ei yhteystietoja) |
 | Ajolistaversiot ja keikat | ✅ | ✅ | vain julkaistut, vain omat keikat (N1) |
 | Kustannukset ja tuntihinnat | ✅ | ✅ | ❌ |
 | Käyttäjät | vain oma tunnus (`GET /auth/mina`) | sama | sama |
 
-**Havainto:** N1 rajasi kuskin näkymän omiin keikkoihin vain versioissa
-ja keikoissa. Rekisterin ja päiväkohtaisen datan reitit palauttavat
-KUSKI-roolille edelleen **kaikkien** henkilöiden ja kuskien puhelinnumerot
-ja kotiosoitteet. Tarkistettu testiajolla 1.12.2026. Kuskin päivänäkymä
-(`frontend/src/KuskinPaiva.jsx`) hakee `/henkilot`-listan näyttääkseen
-omien kyytiläisten puhelinnumerot, joten rajaus vaatii myös
-frontin muutoksen. Tanja päätti 1.12. rajata näkyvyyden omiin
-kyytiläisiin (päätös 3A). Toteutus on ROADMAPin kohta P1b.
+"Oma kyytiläinen" = henkilö, jonka tehtävään kuskilla on keikka jossain
+julkaistussa ajolistaversiossa. Luonnosversion keikat eivät riitä. Muut
+henkilöt, tehtävät ja päivän henkilöt näyttävät kuskille samalta kuin
+olemattomat (404). Säännöt ovat `app/omistus.py`:ssä (`rajaa_kuskin_*`)
+ja kuskirivien kenttärajaus `app/response_filter.py`:ssä (`kuski_json`).
+
+**Historia:** P1-kartoitus (1.12.2026) havaitsi, että N1 rajasi kuskin
+näkymän omiin keikkoihin vain versioissa ja keikoissa, ja rekisterin
+reitit palauttivat KUSKI-roolille kaikkien henkilöiden ja kuskien
+puhelinnumerot ja kotiosoitteet. Tanja päätti 1.12. rajata näkyvyyden
+omiin kyytiläisiin (päätös 3A), ja se toteutettiin kohdassa P1b.
 
 ---
 
@@ -283,4 +287,4 @@ Tanja vastasi kartoituksen kysymyksiin PR #47:ssä.
 2. **Anonymisointi tyhjentää myös vapaat tekstit ja matka-välimuistin
    (2A).** Ks. kohta 4, "Välimuisti" ja "Vapaat tekstit".
 3. **KUSKI näkee vain omien kyytiläistensä tiedot (3A).** Toteutus on
-   ROADMAPin kohta P1b.
+   ROADMAPin kohta P1b (tehty 3.12.2026, ks. kohta 3).

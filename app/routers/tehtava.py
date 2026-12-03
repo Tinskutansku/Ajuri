@@ -4,7 +4,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
 from app.models import Henkilo, Kayttaja, Kuski, Tehtava
-from app.omistus import hae_paiva, hae_paivan_rivi, rajaa_paivan_kautta, tarkista_viite
+from app.omistus import (
+    hae_paiva,
+    hae_paivan_rivi,
+    rajaa_kuskin_tehtavat,
+    rajaa_paivan_kautta,
+    tarkista_kuskin_tehtava,
+    tarkista_viite,
+)
 from app.rooli import kirjautunut_kayttaja
 from app.schemas import TehtavaCreate, TehtavaRead
 
@@ -40,6 +47,7 @@ async def listaa_tehtavat(
     kayttaja: Kayttaja = Depends(kirjautunut_kayttaja),
 ):
     stmt = rajaa_paivan_kautta(select(Tehtava).order_by(Tehtava.id), Tehtava, kayttaja)
+    stmt = rajaa_kuskin_tehtavat(stmt, kayttaja)  # P1b: kuskille vain omien keikkojen tehtävät
     if paiva_id is not None:
         await hae_paiva(db, paiva_id, kayttaja)
         stmt = stmt.where(Tehtava.paiva_id == paiva_id)
@@ -57,6 +65,7 @@ async def hae_tehtava(
     kayttaja: Kayttaja = Depends(kirjautunut_kayttaja),
 ):
     tehtava = await hae_paivan_rivi(db, Tehtava, tehtava_id, kayttaja, "Tehtävää ei löytynyt")
+    await tarkista_kuskin_tehtava(db, tehtava_id, kayttaja, "Tehtävää ei löytynyt")
     if not sisalla_passiiviset and not tehtava.aktiivinen:
         raise HTTPException(status_code=404, detail="Tehtävää ei löytynyt")
     return tehtava

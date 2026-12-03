@@ -234,7 +234,7 @@ oikealla tuotannolla, pitää olla tapa poistaa henkilötiedot pyynnöstä ja
 tuotannon päätyttyä. Tanja päätti 29.11., että tämä tehdään ennen muita
 ominaisuuksia.
 
-### P0 `[PR #46]` README ja tuotekartta ajan tasalle
+### P0 `[x]` README ja tuotekartta ajan tasalle
 - README:n "Tilanne ja jatkokehitys": N3 ja O1–O2 valmiiksi, seuraavaksi
   tämän ROADMAPin vaiheet P–T. Lisää README:hen lyhyt kuvaus kuittauksista
   ja Excel-tuonnin frontista, sekä kuvakaappaukset niistä
@@ -264,7 +264,7 @@ ominaisuuksia.
 Lisäksi geokoodausvälimuistista poistetaan osoiterivit, joita mikään
 anonymisoimaton rivi ei enää käytä.
 
-### P1 `[PR #47]` Kartoitus (`docs/tietosuoja.md`)
+### P1 `[x]` Kartoitus (`docs/tietosuoja.md`)
 - Mitä henkilötietoja on missä taulussa ja kentässä (myös `kayttaja`,
   geokoodausvälimuisti, matka-välimuisti, keikkojen tiedot versioissa,
   lokit), kuka ne näkee roolin mukaan ja mihin niitä käytetään
@@ -276,7 +276,7 @@ anonymisoimaton rivi ei enää käytä.
   ei tarvita.
 - **Valmis kun:** dokumentti PR:nä
 
-### P1b `[ ]` KUSKI näkee vain omien kyytiläistensä tiedot
+### P1b `[PR #?]` KUSKI näkee vain omien kyytiläistensä tiedot
 P1-kartoitus löysi: `GET /henkilot` ja `GET /kuskit` palauttavat
 KUSKI-roolille kaikkien henkilöiden ja kuskien puhelinnumerot ja
 kotiosoitteet. N1 rajasi vain versiot ja keikat.

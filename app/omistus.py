@@ -17,15 +17,32 @@ ja niistä vain omat keikkansa (`kayttaja.kuski_id`). Julkaisematon
 versio näyttää kuskille samalta kuin olematon: 404. Säännöt ovat tässä
 tiedostossa, jotta jokainen versioihin ja keikkoihin koskeva reitti
 käyttää samoja.
+
+ROADMAP P1b (Tanjan päätös 3A, PR #47): KUSKI näkee henkilöistä,
+tehtävistä ja päivän henkilöistä vain ne, jotka liittyvät hänen omiin
+keikkoihinsa julkaistuissa versioissa ("omat kyytiläiset"). Muut näyttävät
+kuskille samalta kuin olemattomat: 404. Muiden kuskien rivien kenttärajaus
+(vain id ja nimi) on `app/response_filter.py`:ssä.
 """
 
 from typing import Any
 
 from fastapi import HTTPException
-from sqlalchemy import Select, false
+from sqlalchemy import Select, false, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import AjolistaVersio, Kayttaja, KayttajaRooli, Keikka, Kuvauspaiva, PaivaKuski, Tuotanto
+from app.models import (
+    AjolistaVersio,
+    Henkilo,
+    Kayttaja,
+    KayttajaRooli,
+    Keikka,
+    Kuvauspaiva,
+    PaivaHenkilo,
+    PaivaKuski,
+    Tehtava,
+    Tuotanto,
+)
 
 TUOTANTOA_EI_LOYTYNYT = "Tuotantoa ei löytynyt"
 PAIVAA_EI_LOYTYNYT = "Kuvauspäivää ei löytynyt"
@@ -148,3 +165,77 @@ def rajaa_kuskin_keikat(stmt: Select, kayttaja: Kayttaja) -> Select:
     return stmt.join(PaivaKuski, PaivaKuski.id == Keikka.paiva_kuski_id).where(
         PaivaKuski.kuski_id == kayttaja.kuski_id
     )
+
+
+# --- P1b: kuskin omat kyytiläiset ---------------------------------------
+
+
+def _kuskin_omat_tehtava_idt(kayttaja: Kayttaja) -> Select:
+    """Alikysely: tehtävät, joihin kuskilla on keikka jossain julkaistussa
+    versiossa. Kutsutaan vain KUSKI-roolille."""
+    return rajaa_kuskin_keikat(
+        select(Keikka.tehtava_id).join(AjolistaVersio, AjolistaVersio.id == Keikka.versio_id),
+        kayttaja,
+    )
+
+
+def _kuskin_omat_henkilo_idt(kayttaja: Kayttaja) -> Select:
+    """Alikysely: henkilöt, jotka ovat kuskin omien keikkojen tehtävissä."""
+    return select(Tehtava.henkilo_id).where(
+        Tehtava.id.in_(_kuskin_omat_tehtava_idt(kayttaja)),
+        Tehtava.henkilo_id.is_not(None),
+    )
+
+
+def rajaa_kuskin_tehtavat(stmt: Select, kayttaja: Kayttaja) -> Select:
+    """P1b: KUSKI-roolille vain tehtävät, joihin hänellä on keikka
+    julkaistussa versiossa. Muille ennallaan. `stmt` valitsee Tehtava-rivejä."""
+    if not on_kuski(kayttaja):
+        return stmt
+    return stmt.where(Tehtava.id.in_(_kuskin_omat_tehtava_idt(kayttaja)))
+
+
+def rajaa_kuskin_henkilot(stmt: Select, kayttaja: Kayttaja) -> Select:
+    """P1b: KUSKI-roolille vain omat kyytiläiset. `stmt` valitsee Henkilo-rivejä."""
+    if not on_kuski(kayttaja):
+        return stmt
+    return stmt.where(Henkilo.id.in_(_kuskin_omat_henkilo_idt(kayttaja)))
+
+
+def rajaa_kuskin_paiva_henkilot(stmt: Select, kayttaja: Kayttaja) -> Select:
+    """P1b: KUSKI-roolille päivän henkilöistä vain ne, jotka ovat samana
+    päivänä kuskin omassa keikassa. `stmt` valitsee PaivaHenkilo-rivejä."""
+    if not on_kuski(kayttaja):
+        return stmt
+    oma_keikka_samana_paivana = (
+        select(Tehtava.id)
+        .where(
+            Tehtava.id.in_(_kuskin_omat_tehtava_idt(kayttaja)),
+            Tehtava.paiva_id == PaivaHenkilo.paiva_id,
+            Tehtava.henkilo_id == PaivaHenkilo.henkilo_id,
+        )
+        .exists()
+    )
+    return stmt.where(oma_keikka_samana_paivana)
+
+
+async def _tarkista_nakyvyys(
+    db: AsyncSession, malli: type, rivi_id: int, rajaus, kayttaja: Kayttaja, viesti: str
+) -> None:
+    if not on_kuski(kayttaja):
+        return
+    stmt = rajaus(select(malli.id).where(malli.id == rivi_id), kayttaja)
+    if (await db.execute(stmt)).first() is None:
+        raise _404(viesti)
+
+
+async def tarkista_kuskin_henkilo(db: AsyncSession, henkilo_id: int, kayttaja: Kayttaja, viesti: str) -> None:
+    await _tarkista_nakyvyys(db, Henkilo, henkilo_id, rajaa_kuskin_henkilot, kayttaja, viesti)
+
+
+async def tarkista_kuskin_tehtava(db: AsyncSession, tehtava_id: int, kayttaja: Kayttaja, viesti: str) -> None:
+    await _tarkista_nakyvyys(db, Tehtava, tehtava_id, rajaa_kuskin_tehtavat, kayttaja, viesti)
+
+
+async def tarkista_kuskin_paiva_henkilo(db: AsyncSession, rivi_id: int, kayttaja: Kayttaja, viesti: str) -> None:
+    await _tarkista_nakyvyys(db, PaivaHenkilo, rivi_id, rajaa_kuskin_paiva_henkilot, kayttaja, viesti)

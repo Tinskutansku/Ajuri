@@ -4,7 +4,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
 from app.models import Henkilo, Kayttaja, PaivaHenkilo
-from app.omistus import hae_paiva, hae_paivan_rivi, rajaa_paivan_kautta, tarkista_viite
+from app.omistus import (
+    hae_paiva,
+    hae_paivan_rivi,
+    rajaa_kuskin_paiva_henkilot,
+    rajaa_paivan_kautta,
+    tarkista_kuskin_paiva_henkilo,
+    tarkista_viite,
+)
 from app.rooli import kirjautunut_kayttaja
 from app.schemas import PaivaHenkiloCreate, PaivaHenkiloRead
 
@@ -45,6 +52,7 @@ async def listaa_paiva_henkilot(
     kayttaja: Kayttaja = Depends(kirjautunut_kayttaja),
 ):
     stmt = rajaa_paivan_kautta(select(PaivaHenkilo).order_by(PaivaHenkilo.id), PaivaHenkilo, kayttaja)
+    stmt = rajaa_kuskin_paiva_henkilot(stmt, kayttaja)  # P1b: kuskille vain omat kyytiläiset
     if paiva_id is not None:
         await hae_paiva(db, paiva_id, kayttaja)
         stmt = stmt.where(PaivaHenkilo.paiva_id == paiva_id)
@@ -59,6 +67,7 @@ async def hae_paiva_henkilo(
     kayttaja: Kayttaja = Depends(kirjautunut_kayttaja),
 ):
     rivi = await hae_paivan_rivi(db, PaivaHenkilo, rivi_id, kayttaja, "Päivän henkilöä ei löytynyt")
+    await tarkista_kuskin_paiva_henkilo(db, rivi_id, kayttaja, "Päivän henkilöä ei löytynyt")
     return rivi
 
 

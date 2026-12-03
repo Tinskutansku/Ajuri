@@ -15,6 +15,7 @@ import pytest
 from app.auth import ALGORITMI, luo_token
 from app.config import settings
 from app.main import app
+from tests.apu_tuotanto import tee_kyytilaisiksi
 from app.models import (
     Ajoneuvo,
     AjolistaVersio,
@@ -177,7 +178,7 @@ async def test_kuski_ei_saa_muokata_403(client, kuski_otsakkeet, metodi, polku):
     assert vastaus.json()["detail"] == EI_OIKEUTTA_MUOKATA
 
 
-async def test_kuski_saa_lukea_ja_koordi_muokata(client, kuski_otsakkeet, koordi_otsakkeet, tuotanto_id):
+async def test_kuski_saa_lukea_ja_koordi_muokata(client, db_session, kirjaudu, koordi_otsakkeet, tuotanto_id):
     vastaus = await client.post(
         "/henkilot",
         json={"tuotanto_id": tuotanto_id, "tyyppi": "cast", "nimi": "N1"},
@@ -185,6 +186,9 @@ async def test_kuski_saa_lukea_ja_koordi_muokata(client, kuski_otsakkeet, koordi
     )
     assert vastaus.status_code == 201
     henkilo_id = vastaus.json()["id"]
+    # P1b: kuski näkee vain omat kyytiläisensä
+    kuski_id = await tee_kyytilaisiksi(db_session, [henkilo_id])
+    kuski_otsakkeet = await kirjaudu(KayttajaRooli.KUSKI, kuski_id=kuski_id)
 
     assert (await client.get(f"/henkilot/{henkilo_id}", headers=kuski_otsakkeet)).status_code == 200
     vastaus = await client.get("/henkilot", headers=kuski_otsakkeet)

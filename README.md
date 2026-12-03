@@ -453,7 +453,10 @@ KUSKI näkee lisäksi vain julkaistut ajolistaversiot ja niistä vain omat
 keikkansa (käyttäjän `kuski_id`). Luonnos tai vanha versio näyttää
 kuskille samalta kuin olematon (404), ja versiodiffissäkin näkyvät vain
 omat keikat. Kuskiin linkittämätön kuski-käyttäjä ei näe yhtään keikkaa.
-Säännöt ovat `app/omistus.py`:ssä.
+Henkilöistä, tehtävistä ja päivän henkilöistä KUSKI näkee vain omat
+kyytiläisensä (henkilöt hänen keikoissaan julkaistuissa versioissa), ja
+muista kuskeista vain id:n ja nimen (ei puhelinta eikä kotiosoitetta).
+Säännöt ovat `app/omistus.py`:ssä, ks. myös `docs/tietosuoja.md`.
 
 Rooli luetaan kirjautumistokenista (`app/rooli.py`). Vanhaa
 `X-Rooli`-headeria ei enää lueta. Kenttäsuodatus on yhdessä paikassa,
