@@ -276,7 +276,7 @@ anonymisoimaton rivi ei enää käytä.
   ei tarvita.
 - **Valmis kun:** dokumentti PR:nä
 
-### P1b `[PR #?]` KUSKI näkee vain omien kyytiläistensä tiedot
+### P1b `[PR #48]` KUSKI näkee vain omien kyytiläistensä tiedot
 P1-kartoitus löysi: `GET /henkilot` ja `GET /kuskit` palauttavat
 KUSKI-roolille kaikkien henkilöiden ja kuskien puhelinnumerot ja
 kotiosoitteet. N1 rajasi vain versiot ja keikat.
