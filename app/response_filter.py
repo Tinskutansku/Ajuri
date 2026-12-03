@@ -9,7 +9,7 @@ näe koko API:ssa, helppo auditoida jatkossa.
 from pydantic import BaseModel
 from fastapi.responses import JSONResponse
 
-from app.models import KayttajaRooli
+from app.models import Kayttaja, KayttajaRooli
 
 HENKILO_KUSKILTA_PIILOTETTAVAT = {"nouto_bufferi_min", "max_etuajassa_min"}
 KUSKI_KUSKILTA_PIILOTETTAVAT = {"pickup_bufferi_min", "tuntihinta_eur"}
@@ -19,6 +19,9 @@ VERSIODIFF_KUSKILTA_PIILOTETTAVAT = {
     "kokonaiskustannus_b_eur",
     "kustannusmuutos_eur",
 }
+# P1b (Tanjan päätös 3A): KUSKI näkee muista kuskeista vain nämä kentät.
+# Oma rivi näkyy kokonaan (KUSKI_KUSKILTA_PIILOTETTAVAT pois lukien).
+MUU_KUSKI_KUSKILLE_NAKYVAT = {"id", "nimi"}
 KEIKKA_KUSKILTA_PIILOTETTAVAT: set[str] = set()  # ei vielä mitään, mutta sama putki
 OPTIMOINTIVASTAUS_KUSKILTA_PIILOTETTAVAT = {
     "kokonaiskustannus_eur": True,
@@ -39,4 +42,24 @@ def json_vastaus(data, rooli: KayttajaRooli, piilotettavat, *, status_code: int 
         sisalto = [_suodata(m, rooli, piilotettavat) for m in data]
     else:
         sisalto = _suodata(data, rooli, piilotettavat)
+    return JSONResponse(sisalto, status_code=status_code)
+
+
+def kuski_json(kuski: BaseModel, kayttaja: Kayttaja) -> dict:
+    """Yksi kuskirivi roolin mukaan (P1b). TUOTANTO ja KOORDI: kaikki
+    kentät. KUSKI: oma rivi ilman tuntihintaa ja bufferia, muista kuskeista
+    vain id ja nimi (ei puhelinta, kotiosoitetta eikä koordinaatteja)."""
+    if kayttaja.rooli != KayttajaRooli.KUSKI:
+        return kuski.model_dump(mode="json")
+    if kuski.id == kayttaja.kuski_id:
+        return kuski.model_dump(mode="json", exclude=KUSKI_KUSKILTA_PIILOTETTAVAT)
+    return kuski.model_dump(mode="json", include=MUU_KUSKI_KUSKILLE_NAKYVAT)
+
+
+def kuski_vastaus(data, kayttaja: Kayttaja, *, status_code: int = 200) -> JSONResponse:
+    """data: yksi KuskiRead TAI lista niitä."""
+    if isinstance(data, list):
+        sisalto = [kuski_json(k, kayttaja) for k in data]
+    else:
+        sisalto = kuski_json(data, kayttaja)
     return JSONResponse(sisalto, status_code=status_code)

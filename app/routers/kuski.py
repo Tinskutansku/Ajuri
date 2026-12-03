@@ -3,10 +3,10 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
-from app.models import Kayttaja, KayttajaRooli, Kuski, Kuvauspaiva, PaivaKuski
+from app.models import Kayttaja, Kuski, Kuvauspaiva, PaivaKuski
 from app.omistus import hae_tuotannon_rivi, rajaa_tuotantoon, tarkista_tuotanto
-from app.rooli import kirjautunut_kayttaja, nykyinen_rooli
-from app.response_filter import KUSKI_KUSKILTA_PIILOTETTAVAT, json_vastaus
+from app.rooli import kirjautunut_kayttaja
+from app.response_filter import kuski_vastaus
 from app.schemas import KayttoPaiva, KuskiCreate, KuskiRead
 from app.services.geocoder_client import GeocoderClient, get_geocoder_client
 from app.services.geokoodaus_cache import paivita_koordinaatit_put, taydenna_koordinaatit
@@ -21,7 +21,6 @@ async def luo_kuski(
     data: KuskiCreate,
     db: AsyncSession = Depends(get_db),
     kayttaja: Kayttaja = Depends(kirjautunut_kayttaja),
-    rooli: KayttajaRooli = Depends(nykyinen_rooli),
     geocoder: GeocoderClient = Depends(get_geocoder_client),
 ):
     tarkista_tuotanto(data.tuotanto_id, kayttaja)
@@ -30,9 +29,7 @@ async def luo_kuski(
     db.add(kuski)
     await db.commit()
     await db.refresh(kuski)
-    return json_vastaus(
-        KuskiRead.model_validate(kuski), rooli, KUSKI_KUSKILTA_PIILOTETTAVAT, status_code=201
-    )
+    return kuski_vastaus(KuskiRead.model_validate(kuski), kayttaja, status_code=201)
 
 
 @router.get("", response_model=list[KuskiRead])
@@ -41,7 +38,6 @@ async def listaa_kuskit(
     sisalla_passiiviset: bool = False,
     db: AsyncSession = Depends(get_db),
     kayttaja: Kayttaja = Depends(kirjautunut_kayttaja),
-    rooli: KayttajaRooli = Depends(nykyinen_rooli),
 ):
     stmt = rajaa_tuotantoon(select(Kuski).order_by(Kuski.id), Kuski, kayttaja)
     if tuotanto_id is not None:
@@ -50,9 +46,8 @@ async def listaa_kuskit(
         stmt = stmt.where(Kuski.aktiivinen.is_(True))
     result = await db.execute(stmt)
     kuskit = result.scalars().all()
-    return json_vastaus(
-        [KuskiRead.model_validate(k) for k in kuskit], rooli, KUSKI_KUSKILTA_PIILOTETTAVAT
-    )
+    # P1b: kuskille muista kuskeista vain id ja nimi
+    return kuski_vastaus([KuskiRead.model_validate(k) for k in kuskit], kayttaja)
 
 
 @router.get("/{kuski_id}", response_model=KuskiRead)
@@ -61,12 +56,11 @@ async def hae_kuski(
     sisalla_passiiviset: bool = False,
     db: AsyncSession = Depends(get_db),
     kayttaja: Kayttaja = Depends(kirjautunut_kayttaja),
-    rooli: KayttajaRooli = Depends(nykyinen_rooli),
 ):
     kuski = await hae_tuotannon_rivi(db, Kuski, kuski_id, kayttaja, "Kuskia ei löytynyt")
     if not sisalla_passiiviset and not kuski.aktiivinen:
         raise HTTPException(status_code=404, detail="Kuskia ei löytynyt")
-    return json_vastaus(KuskiRead.model_validate(kuski), rooli, KUSKI_KUSKILTA_PIILOTETTAVAT)
+    return kuski_vastaus(KuskiRead.model_validate(kuski), kayttaja)
 
 
 @router.get("/{kuski_id}/kaytto", response_model=list[KayttoPaiva])
@@ -92,7 +86,6 @@ async def paivita_kuski(
     data: KuskiCreate,
     db: AsyncSession = Depends(get_db),
     kayttaja: Kayttaja = Depends(kirjautunut_kayttaja),
-    rooli: KayttajaRooli = Depends(nykyinen_rooli),
     geocoder: GeocoderClient = Depends(get_geocoder_client),
 ):
     kuski = await hae_tuotannon_rivi(db, Kuski, kuski_id, kayttaja, "Kuskia ei löytynyt")
@@ -110,7 +103,7 @@ async def paivita_kuski(
     )
     await db.commit()
     await db.refresh(kuski)
-    return json_vastaus(KuskiRead.model_validate(kuski), rooli, KUSKI_KUSKILTA_PIILOTETTAVAT)
+    return kuski_vastaus(KuskiRead.model_validate(kuski), kayttaja)
 
 
 @router.delete("/{kuski_id}", status_code=204)

@@ -3,7 +3,7 @@ vaihe D "Roolinäkyvyys"). Rooli luetaan kirjautumistokenista (app/rooli.py,
 ROADMAP K2) - testit varmistavat, että KUSKI-roolilta piilotetut kentät
 todella puuttuvat vastauksesta (eivät vain ole null)."""
 
-from tests.apu_tuotanto import hae_testituotanto, oma_tuotanto_id
+from tests.apu_tuotanto import hae_testituotanto, oma_tuotanto_id, tee_kyytilaisiksi
 from datetime import date, time
 
 from app.main import app
@@ -34,7 +34,7 @@ class FakeRouterClient(RouterClient):
         return kestot, matkat
 
 
-async def test_henkilo_kuski_ei_nae_bufferikenttia(client, kuski_otsakkeet, koordi_otsakkeet):
+async def test_henkilo_kuski_ei_nae_bufferikenttia(client, db_session, kirjaudu, koordi_otsakkeet):
     tuotanto_id = await oma_tuotanto_id(client)
 
     vastaus = await client.post(
@@ -49,6 +49,9 @@ async def test_henkilo_kuski_ei_nae_bufferikenttia(client, kuski_otsakkeet, koor
     assert "nouto_bufferi_min" in data
     assert "max_etuajassa_min" in data
     henkilo_id = data["id"]
+    # P1b: kuski näkee vain omat kyytiläisensä
+    kuski_id = await tee_kyytilaisiksi(db_session, [henkilo_id])
+    kuski_otsakkeet = await kirjaudu(KayttajaRooli.KUSKI, kuski_id=kuski_id)
 
     vastaus = await client.get(f"/henkilot/{henkilo_id}", headers=kuski_otsakkeet)
     assert vastaus.status_code == 200
@@ -96,16 +99,17 @@ async def test_kuski_kuski_ei_nae_tuntihintaa_eika_pickup_bufferia(
         assert "pickup_bufferi_min" in data
 
 
-async def test_listaus_suodattaa_kuskilta(client, kuski_otsakkeet):
+async def test_listaus_suodattaa_kuskilta(client, db_session, kirjaudu):
     tuotanto_id = await oma_tuotanto_id(client)
-    await client.post(
-        "/henkilot",
-        json={"tuotanto_id": tuotanto_id, "tyyppi": "cast", "nimi": "Näyttelijä 1"},
-    )
-    await client.post(
-        "/henkilot",
-        json={"tuotanto_id": tuotanto_id, "tyyppi": "cast", "nimi": "Näyttelijä 2"},
-    )
+    henkilo_idt = []
+    for nimi in ("Näyttelijä 1", "Näyttelijä 2"):
+        vastaus = await client.post(
+            "/henkilot", json={"tuotanto_id": tuotanto_id, "tyyppi": "cast", "nimi": nimi},
+        )
+        henkilo_idt.append(vastaus.json()["id"])
+    # P1b: kuski näkee vain omat kyytiläisensä
+    kuski_id = await tee_kyytilaisiksi(db_session, henkilo_idt)
+    kuski_otsakkeet = await kirjaudu(KayttajaRooli.KUSKI, kuski_id=kuski_id)
 
     vastaus = await client.get(
         "/henkilot", params={"tuotanto_id": tuotanto_id}, headers=kuski_otsakkeet

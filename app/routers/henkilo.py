@@ -4,7 +4,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
 from app.models import Henkilo, Kayttaja, KayttajaRooli, Kuvauspaiva, PaivaHenkilo
-from app.omistus import hae_tuotannon_rivi, rajaa_tuotantoon, tarkista_tuotanto
+from app.omistus import (
+    hae_tuotannon_rivi,
+    rajaa_kuskin_henkilot,
+    rajaa_tuotantoon,
+    tarkista_kuskin_henkilo,
+    tarkista_tuotanto,
+)
 from app.rooli import kirjautunut_kayttaja, nykyinen_rooli
 from app.response_filter import HENKILO_KUSKILTA_PIILOTETTAVAT, json_vastaus
 from app.schemas import HenkiloCreate, HenkiloRead, KayttoPaiva
@@ -42,6 +48,7 @@ async def listaa_henkilot(
     rooli: KayttajaRooli = Depends(nykyinen_rooli),
 ):
     stmt = rajaa_tuotantoon(select(Henkilo).order_by(Henkilo.id), Henkilo, kayttaja)
+    stmt = rajaa_kuskin_henkilot(stmt, kayttaja)  # P1b: kuskille vain omat kyytiläiset
     if tuotanto_id is not None:
         tarkista_tuotanto(tuotanto_id, kayttaja)
     if not sisalla_passiiviset:
@@ -62,6 +69,7 @@ async def hae_henkilo(
     rooli: KayttajaRooli = Depends(nykyinen_rooli),
 ):
     henkilo = await hae_tuotannon_rivi(db, Henkilo, henkilo_id, kayttaja, "Henkilöä ei löytynyt")
+    await tarkista_kuskin_henkilo(db, henkilo_id, kayttaja, "Henkilöä ei löytynyt")
     if not sisalla_passiiviset and not henkilo.aktiivinen:
         raise HTTPException(status_code=404, detail="Henkilöä ei löytynyt")
     return json_vastaus(HenkiloRead.model_validate(henkilo), rooli, HENKILO_KUSKILTA_PIILOTETTAVAT)
@@ -74,6 +82,7 @@ async def hae_henkilo_kaytto(
     kayttaja: Kayttaja = Depends(kirjautunut_kayttaja),
 ):
     await hae_tuotannon_rivi(db, Henkilo, henkilo_id, kayttaja, "Henkilöä ei löytynyt")
+    await tarkista_kuskin_henkilo(db, henkilo_id, kayttaja, "Henkilöä ei löytynyt")
     stmt = (
         select(Kuvauspaiva.id, Kuvauspaiva.pvm, Kuvauspaiva.paiva_nro)
         .join(PaivaHenkilo, PaivaHenkilo.paiva_id == Kuvauspaiva.id)

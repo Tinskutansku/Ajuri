@@ -5,10 +5,11 @@
    kyydeiksi, nouto- ja jättöosoitteet karttalinkkeinä ja kyytiläisten
    puhelinnumerot soittonappeina.
 
-   Kaikki tieto tulee olemassa olevista endpointeista. Backend rajaa jo
-   KUSKI-roolille vain julkaistut versiot ja omat keikat (N1), joten tämä
-   näkymä ei voi näyttää muiden kuskien keikkoja eikä kustannuksia, vaikka
-   päivän tehtävä- ja henkilölistat haetaan kokonaisina yhteystietoja varten.
+   Kaikki tieto tulee olemassa olevista endpointeista. Backend rajaa
+   KUSKI-roolille vain julkaistut versiot ja omat keikat (N1), ja henkilöistä,
+   tehtävistä ja päivän henkilöistä vain omat kyytiläiset (P1b). Listat
+   haetaan siis kokonaisina, mutta niissä on vain tämän kuskin kyytien
+   tiedot: muiden kuskien keikat, kyytiläiset ja kustannukset eivät näy.
 
    Karttalinkki on tavallinen linkki Google Mapsin reittihakuun
    (https://www.google.com/maps/dir/?api=1&destination=...). Sovellus ei
