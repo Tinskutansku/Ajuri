@@ -392,6 +392,42 @@ käytetä, koska asiakas voi väärentää sen. Oletus 0 = otsaketta ei lueta.
 Yksityiskohtaiset käynnistys- ja vianetsintäohjeet:
 [docs/ajuri-kaynnistys.md](docs/ajuri-kaynnistys.md).
 
+### Henkilötietojen anonymisointi
+
+Henkilötiedot ylikirjoitetaan komennolla, ei ajastettuna. Rivit säilyvät,
+joten vanhat ajolistat, versiodiffi ja kustannukset avautuvat yhä. Mitä
+mihinkin kirjoitetaan ja miksi: [docs/tietosuoja.md](docs/tietosuoja.md).
+
+```bash
+# Oletuksena kuiva-ajo: näyttää mitä tehtäisiin, ei muuta mitään
+python -m app.anonymisoi --erääntyneet
+
+# Sama oikeasti
+python -m app.anonymisoi --erääntyneet --vahvista
+
+# Pyynnöstä (id näkyy Rekisterissä tai /docs:ssa)
+python -m app.anonymisoi --henkilo-id 12 --vahvista   # henkilön kaikki tiedot
+python -m app.anonymisoi --kuski-id 5 --vahvista      # osoite ja puhelin, nimi ja tunnit jäävät
+python -m app.anonymisoi --kayttaja-id 3 --vahvista   # käyttäjätunnus
+```
+
+- `--erääntyneet` anonymisoi tuotannot, joiden päättymispäivästä
+  (`tuotanto.paattyy`) on yli 90 päivää: kaikki henkilöt, kuskien
+  yhteystiedot, käyttäjätunnukset ja vapaat tekstit (päivien huomiot,
+  versioiden kommentit, tehtävien huomiot). **Tuotanto ilman
+  päättymispäivää ei erääny koskaan.**
+- Kuskin nimi anonymisoidaan vasta kanneajan jälkeen (kaksi vuotta
+  viimeisen työpäivän kalenterivuoden lopusta), koska tunnit ovat
+  työaikakirjanpitoa.
+- Komento on idempotentti: toinen ajo ei muuta mitään. Vahvistettu ajo
+  kirjataan lokiin (vain id:t ja määrät).
+- Anonymisointi on peruuttamaton, eikä se ulotu jo otettuihin
+  varmuuskopioihin.
+- Kehityskoneella Dockerissa: `docker compose exec app python -m app.anonymisoi ...`.
+  Renderin ilmaisella tasolla ei ole shelliä, joten komento ajetaan
+  omalta koneelta ympäristömuuttujalla `DATABASE_URL` = tietokannan
+  ulkoinen osoite (Renderin tietokannan *External Database URL*).
+
 ### Julkaisu (Render)
 
 `render.yaml` julkaisee backendin, frontin ja tietokannan Renderin ilmaiselle

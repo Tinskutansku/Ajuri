@@ -9,8 +9,9 @@ anonymisointi (ROADMAP P2) ylikirjoittaa.
 > kanneaika on kirjattu Tanjan päätöksinä. Rekisterinpitäjä (tuotantoyhtiö)
 > vastaa siitä, että ne vastaavat sen omaa tulkintaa.
 
-Tila 1.12.2026: kartoitus valmis, anonymisointia (P2) ei ole vielä
-toteutettu. Kartoituksen herättämät kolme kysymystä on päätetty, ks.
+Tila 4.12.2026: kartoitus valmis ja anonymisointikomento tehty
+(`python -m app.anonymisoi`, ROADMAP P2a, ohje README:ssä). Muistutus
+erääntyneistä (P2b) on vielä tekemättä. Kartoituksen herättämät kolme kysymystä on päätetty, ks.
 [Päätökset 1.12.2026](#päätökset-1122026).
 
 ---
@@ -125,7 +126,8 @@ vanhat ajolistat, versiodiffin ja tulostusversion.
 
 | Paikka | Mitä | Huomio |
 |---|---|---|
-| Palvelimen loki (Render) | `logger.exception("Geokoodaus epäonnistui osoitteelle %r", osoite)` (`app/services/geokoodaus_cache.py`) | **Osoite päätyy lokiin**, kun geokoodaus kaatuu. Korjaus: jätä osoite pois viestistä. Ehdotan tätä P2:een. |
+| Palvelimen loki (Render) | Geokoodausvirhe (`app/services/geokoodaus_cache.py`) | Korjattu P2a:ssa: lokiin menee vain osoitteen pituus, ei osoitetta. Aiemmin osoite päätyi lokiin, kun geokoodaus kaatui. |
+| Palvelimen loki (anonymisointi) | `Anonymisointi ajettu: ...` (`app/anonymisoi.py`) | Kirjanpito vahvistetuista ajoista. Vain id:t ja määrät, ei nimiä eikä osoitteita. |
 | Palvelimen loki (uvicorn access log) | IP-osoite ja pyynnön polku kyselyparametreineen | `GET /osoitteet/ehdota?q=...` → **kirjoitettu osoite päätyy access-lokiin**. Korjaus vaatii uvicornin lokiasetuksen muutoksen (deploy-asetus, ei esihyväksytty). |
 | Palvelimen loki (500-virheet) | `logger.exception` tracebackin kanssa | SQLAlchemyn virheviestit voivat sisältää SQL-parametreja, eli nimiä tai osoitteita. Vastaukseen ne eivät päädy (L1). |
 | Pyyntörajoitukset (`app/rajoitukset.py`) | IP-osoite ja käyttäjä-id laskurin avaimena | Vain prosessin muistissa, nollautuu minuutissa ja uudelleenkäynnistyksessä. |
@@ -187,7 +189,11 @@ ihmisistä.
 | `tehtava.huomiot` (henkilön tehtävät) | `NULL` |
 
 Lokaation osoite tehtävän toisessa päässä jää ennalleen: se on
-kuvauspaikka, ei henkilön tieto.
+kuvauspaikka, ei henkilön tieto. Toteutus (P2a) tunnistaa lokaation
+osoitteesta tai, jos osoite puuttuu, koordinaateista, ja vertaa tuotannon
+kaikkiin lokaatioihin (myös passivoituihin). Pää, joka ei ole lokaatio,
+tyhjennetään: se on henkilön koti, hotelli tai muu hänen oma paikkansa,
+kuten lentokenttä käsin lisätyssä tehtävässä.
 
 Tehtävän nimi on vapaata tekstiä, kun tehtävä on lisätty käsin. P2
 korvaa nimestä henkilön nykyisen nimen. Jos käsin kirjoitettu nimi ei
@@ -205,6 +211,10 @@ sisällä sitä (esim. kutsumanimi), koko nimi korvataan muodolla
 
 Jos pyynnöstä anonymisoitava kuski on tulevan päivän kuskilistalla,
 kuiva-ajo varoittaa siitä.
+
+Kuski, jolla ei ole yhtään työpäivää, ei ole tehnyt tunteja, joten
+`--erääntyneet` anonymisoi hänen nimensä samalla kuin yhteystiedot.
+Kanneaika lasketaan kuskeittain tuotannon päättymispäivästä riippumatta.
 
 ### Käyttäjätunnus
 

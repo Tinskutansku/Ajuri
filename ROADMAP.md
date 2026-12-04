@@ -276,7 +276,7 @@ anonymisoimaton rivi ei enää käytä.
   ei tarvita.
 - **Valmis kun:** dokumentti PR:nä
 
-### P1b `[PR #48]` KUSKI näkee vain omien kyytiläistensä tiedot
+### P1b `[x]` KUSKI näkee vain omien kyytiläistensä tiedot
 P1-kartoitus löysi: `GET /henkilot` ja `GET /kuskit` palauttavat
 KUSKI-roolille kaikkien henkilöiden ja kuskien puhelinnumerot ja
 kotiosoitteet. N1 rajasi vain versiot ja keikat.
@@ -299,7 +299,9 @@ mukaisesti.
   näkyy, muu ei; toisen kuskin puhelin ja osoite eivät näy), lint + build,
   ohje kokeiluun demokuskilla
 
-### P2 `[ ]` Anonymisointi ja muistutus
+### P2 Anonymisointi ja muistutus
+Jaettu 4.12. kahteen osaan (yksi kohta = yksi PR): **P2a** komento ja
+**P2b** muistutus. Alla oleva kuvaus koskee molempia.
 **Päätetty (Tanja 1.12., PR #47):**
 - **1B:** 90 päivää lasketaan vain tuotannon `paattyy`-päivästä. Jos sitä
   ei ole asetettu, tuotannon tiedot eivät erääny, ja muistutus kehottaa
@@ -311,13 +313,13 @@ mukaisesti.
   anonymisoinnissa vain henkilön omat tehtävät.
 - Kentät ja arvot: `docs/tietosuoja.md` kohta 4. Skeemamuutosta ei tarvita.
 
-- Komento `python -m app.anonymisoi`:
+- **P2a `[PR #49]`** Komento `python -m app.anonymisoi`:
   - `--henkilo-id N` / `--kuski-id N`: pyynnöstä, taulukon mukaan
   - `--erääntyneet`: kaikki, joiden 90 päivää tai kanneaika on täynnä
   - `--kuiva-ajo` oletuksena: listaa mitä tehtäisiin. Varsinainen ajo
     vaatii `--vahvista`.
   - Tulostaa yhteenvedon (montako henkilöä, kuskia, käyttäjää)
-- **Muistutus:**
+- **P2b `[ ]`** **Muistutus:**
   - `GET /tietosuoja/eraantyneet` (TUOTANTO, KOORDI) → montako odottaa
     anonymisointia ja milloin seuraava erääntyy
   - Frontissa TUOTANTO- ja KOORDI-roolille keltainen palkki, kun jotain on

@@ -76,7 +76,8 @@ async def geokoodaa_valimuistilla(
     try:
         tulos = await geocoder.geokoodaa(osoite)  # ALKUPERÄINEN osoite, avain on vain välimuistin key
     except Exception:
-        logger.exception("Geokoodaus epäonnistui osoitteelle %r", osoite)
+        # Ei osoitetta lokiin: se on henkilötieto (docs/tietosuoja.md kohta 2).
+        logger.exception("Geokoodaus epäonnistui (osoitteen pituus %d merkkiä)", len(osoite))
         return None
 
     lat, lon = tulos if tulos is not None else (None, None)
