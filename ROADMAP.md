@@ -319,7 +319,7 @@ Jaettu 4.12. kahteen osaan (yksi kohta = yksi PR): **P2a** komento ja
   - `--kuiva-ajo` oletuksena: listaa mitä tehtäisiin. Varsinainen ajo
     vaatii `--vahvista`.
   - Tulostaa yhteenvedon (montako henkilöä, kuskia, käyttäjää)
-- **P2b `[ ]`** **Muistutus:**
+- **P2b `[PR #50]`** **Muistutus:**
   - `GET /tietosuoja/eraantyneet` (TUOTANTO, KOORDI) → montako odottaa
     anonymisointia ja milloin seuraava erääntyy
   - Frontissa TUOTANTO- ja KOORDI-roolille keltainen palkki, kun jotain on
