@@ -9,9 +9,10 @@ anonymisointi (ROADMAP P2) ylikirjoittaa.
 > kanneaika on kirjattu Tanjan päätöksinä. Rekisterinpitäjä (tuotantoyhtiö)
 > vastaa siitä, että ne vastaavat sen omaa tulkintaa.
 
-Tila 4.12.2026: kartoitus valmis ja anonymisointikomento tehty
-(`python -m app.anonymisoi`, ROADMAP P2a, ohje README:ssä). Muistutus
-erääntyneistä (P2b) on vielä tekemättä. Kartoituksen herättämät kolme kysymystä on päätetty, ks.
+Tila 5.12.2026: kartoitus valmis, anonymisointikomento tehty
+(`python -m app.anonymisoi`, ROADMAP P2a, ohje README:ssä) ja muistutus
+erääntyneistä tehty (P2b: `GET /tietosuoja/eraantyneet`, keltainen palkki
+Tuotanto- ja Koordinaattori-roolille, varoitus lokiin käynnistyksessä). Kartoituksen herättämät kolme kysymystä on päätetty, ks.
 [Päätökset 1.12.2026](#päätökset-1122026).
 
 ---
