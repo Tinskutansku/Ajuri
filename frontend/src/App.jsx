@@ -15,6 +15,7 @@ import Pohjatiedot from "./Pohjatiedot.jsx";
 import Tehtavat from "./Tehtavat.jsx";
 import Optimointi from "./Optimointi.jsx";
 import KuskinPaiva from "./KuskinPaiva.jsx";
+import TietosuojaMuistutus from "./TietosuojaMuistutus.jsx";
 
 const TABS = [
   ["rekisteri", "☰ Rekisteri"],
@@ -116,6 +117,7 @@ export default function App() {
 
       {kayttaja && muokkaaja && (
         <main style={{ maxWidth: 900, margin: "0 auto", padding: "20px 20px 0" }}>
+          <TietosuojaMuistutus key={kayttaja.id} />
           <nav style={{ display: "flex", gap: 8, marginBottom: 22, flexWrap: "wrap" }}>
             {TABS.map(([k, nimi]) => (
               <button

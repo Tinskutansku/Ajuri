@@ -593,3 +593,29 @@ class TokenVastaus(BaseModel):
     token_type: str = "bearer"
     voimassa_s: int
     kayttaja: KayttajaRead
+
+
+# ---------------------------------------------------------------------------
+# Tietosuoja (ROADMAP P2b)
+# ---------------------------------------------------------------------------
+
+
+class TuotantoLyhyt(BaseModel):
+    id: int
+    nimi: str
+
+
+class TietosuojaEraantyneet(BaseModel):
+    """GET /tietosuoja/eraantyneet: montako odottaa anonymisointikomentoa
+    (`python -m app.anonymisoi --erääntyneet`) käyttäjän tuotannossa."""
+
+    odottaa: bool
+    henkiloita: int
+    kuskeja: int
+    kayttajia: int
+    vapaita_teksteja: int
+    eraantyneet_tuotannot: list[int]
+    # Ensimmäinen päivä, jona jokin vielä erääntymätön erääntyy.
+    seuraava_eraantyy: date | None
+    # Ilman päättymispäivää tuotannon tiedot eivät erääny (päätös 1B).
+    ilman_paattymispaivaa: list[TuotantoLyhyt]

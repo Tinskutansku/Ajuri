@@ -496,3 +496,163 @@ async def _tyhjenna_vapaat_tekstit(db: AsyncSession, tuotanto_id: int, yv: Yhtee
     ).scalars().all()
     for t in tehtavat:
         yv.vapaat_tekstit += _aseta(t, "huomiot", None)
+
+
+# ---------------------------------------------------------------------------
+# Muistutus (ROADMAP P2b): mitä --erääntyneet tekisi, kantaa muuttamatta
+# ---------------------------------------------------------------------------
+#
+# Lasketaan pelkillä lukukyselyillä eikä kuiva-ajolla, koska muistutus
+# haetaan joka sivunlatauksella: kuiva-ajo kirjoittaisi ja poistaisi
+# rivejä transaktiossa (myös välimuisteista) ja lukitsisi ne hetkeksi.
+# Ehdot vastaavat yllä olevia anonymisointifunktioita. Testi
+# (tests/test_tietosuojamuistutus.py) varmistaa, että luvut ovat samat
+# kuin komennon kuiva-ajossa ja nollia komennon jälkeen.
+
+def _henkilo_anonymisoitu(h: Henkilo) -> bool:
+    return (
+        h.nimi == henkilon_paikkamerkki(h.id) and not h.aktiivinen
+        and all(getattr(h, k) is None for k in
+                ("roolinimi", "titteli", "puhelin", "osoite", "lat", "lon", "huomiot"))
+    )
+
+
+def _kuskin_yhteystiedot_anonymisoitu(k: Kuski) -> bool:
+    return not k.aktiivinen and all(
+        getattr(k, kentta) is None for kentta in ("puhelin", "koti_osoite", "koti_lat", "koti_lon")
+    )
+
+
+def _kayttaja_anonymisoitu(k: Kayttaja) -> bool:
+    return (
+        k.email == kayttajan_email(k.id) and k.nimi == kayttajan_paikkamerkki(k.id)
+        and k.salasana_hash is None and k.viimeksi_kirjautunut is None and not k.aktiivinen
+    )
+
+
+@dataclass
+class EraantyneetTila:
+    """Montako odottaa `--erääntyneet`-ajoa ja milloin seuraava erääntyy."""
+    henkilot: int = 0
+    kuskit: int = 0
+    kayttajat: int = 0
+    vapaat_tekstit: int = 0
+    eraantyneet_tuotannot: list[int] = field(default_factory=list)
+    # Ensimmäinen päivä, jona jokin vielä erääntymätön erääntyy (90 pv
+    # tai kuskin kanneaika). None, jos mikään ei ole tulossa.
+    seuraava_eraantyy: date | None = None
+    # Tuotannot, joilla ei ole päättymispäivää ja viimeisestä kuvauspäivästä
+    # on yli 90 pv: niiden tiedot eivät erääny ennen kuin päivä asetetaan (1B).
+    ilman_paattymispaivaa: list[tuple[int, str]] = field(default_factory=list)
+
+    @property
+    def odottaa(self) -> bool:
+        return bool(self.henkilot or self.kuskit or self.kayttajat or self.vapaat_tekstit)
+
+
+def _aikaisempi(a: date | None, b: date) -> date:
+    return b if a is None or b < a else a
+
+
+async def laske_eraantyneet(
+    db: AsyncSession, tanaan: date, tuotanto_id: int | None = None,
+) -> EraantyneetTila:
+    """Lukee, mitä `anonymisoi_eraantyneet` tekisi. Ei muuta mitään.
+
+    `tuotanto_id` rajaa laskennan yhteen tuotantoon (reitti näyttää vain
+    käyttäjän oman tuotannon). None = kaikki tuotannot (käynnistysvaroitus).
+    """
+    tila = EraantyneetTila()
+    kysely = select(Tuotanto).order_by(Tuotanto.id)
+    if tuotanto_id is not None:
+        kysely = kysely.where(Tuotanto.id == tuotanto_id)
+    tuotannot = (await db.execute(kysely)).scalars().all()
+    tuotanto_idt = [t.id for t in tuotannot]
+    eraantyneet: set[int] = set()
+
+    for t in tuotannot:
+        if t.paattyy is None:
+            # Päättymispäivän puutteesta muistutetaan vasta, kun viimeisestä
+            # kuvauspäivästä on yli 90 pv (docs/tietosuoja.md kohta 4).
+            viimeinen_paiva = (
+                await db.execute(select(func.max(Kuvauspaiva.pvm)).where(Kuvauspaiva.tuotanto_id == t.id))
+            ).scalar_one_or_none()
+            if viimeinen_paiva is not None and sailytys_paattyy(viimeinen_paiva) < tanaan:
+                tila.ilman_paattymispaivaa.append((t.id, t.nimi))
+        elif on_eraantynyt(t, tanaan):
+            eraantyneet.add(t.id)
+            tila.eraantyneet_tuotannot.append(t.id)
+        else:
+            tila.seuraava_eraantyy = _aikaisempi(
+                tila.seuraava_eraantyy, sailytys_paattyy(t.paattyy) + timedelta(days=1)
+            )
+
+    if not tuotanto_idt:
+        return tila
+
+    henkilot = (
+        await db.execute(select(Henkilo).where(Henkilo.tuotanto_id.in_(eraantyneet)))
+    ).scalars().all() if eraantyneet else []
+    tila.henkilot = sum(not _henkilo_anonymisoitu(h) for h in henkilot)
+
+    # Kuskit: yhteystiedot 90 pv kohdalla (tai kanneajan jälkeen), nimi
+    # kanneajan jälkeen tai heti, jos kuskilla ei ole yhtään työpäivää.
+    kuskit = (
+        await db.execute(select(Kuski).where(Kuski.tuotanto_id.in_(tuotanto_idt)))
+    ).scalars().all()
+    kasiteltavat_kuskit: set[int] = set()
+    for k in kuskit:
+        viimeinen = await kuskin_viimeinen_tyopaiva(db, k.id)
+        kanne_taynna = viimeinen is not None and kanneaika_paattyy(viimeinen) < tanaan
+        nimi_jaljella = k.nimi != kuskin_paikkamerkki(k.id)
+        if viimeinen is not None and not kanne_taynna and nimi_jaljella:
+            # Nimi erääntyy myöhemmin kanneajan päätyttyä.
+            tila.seuraava_eraantyy = _aikaisempi(
+                tila.seuraava_eraantyy, kanneaika_paattyy(viimeinen) + timedelta(days=1)
+            )
+        if not (kanne_taynna or k.tuotanto_id in eraantyneet):
+            continue
+        kasiteltavat_kuskit.add(k.id)
+        nimi_lahtee = kanne_taynna or viimeinen is None
+        if not _kuskin_yhteystiedot_anonymisoitu(k) or (nimi_lahtee and nimi_jaljella):
+            tila.kuskit += 1
+
+    # Käyttäjätunnukset: erääntyneen tuotannon tunnukset ja käsiteltävien
+    # kuskien KUSKI-tunnukset.
+    ehdot = []
+    if eraantyneet:
+        ehdot.append(Kayttaja.tuotanto_id.in_(eraantyneet))
+    if kasiteltavat_kuskit:
+        ehdot.append(Kayttaja.kuski_id.in_(kasiteltavat_kuskit))
+    if ehdot:
+        kayttajat = (await db.execute(select(Kayttaja).where(or_(*ehdot)))).scalars().all()
+        tila.kayttajat = sum(not _kayttaja_anonymisoitu(k) for k in kayttajat)
+
+    # Kaikki tyhjennettävät vapaat tekstit. Komennon yhteenveto kirjaa
+    # henkilöiden tehtävien huomiot `tehtavat`-lukuun, joten sen
+    # `vapaat_tekstit` voi olla tätä pienempi.
+    if eraantyneet:
+        paiva_idt = select(Kuvauspaiva.id).where(Kuvauspaiva.tuotanto_id.in_(eraantyneet))
+        for malli, kentta, ehto in (
+            (Kuvauspaiva, Kuvauspaiva.huomiot, Kuvauspaiva.tuotanto_id.in_(eraantyneet)),
+            (AjolistaVersio, AjolistaVersio.kommentti, AjolistaVersio.paiva_id.in_(paiva_idt)),
+            (Tehtava, Tehtava.huomiot, Tehtava.paiva_id.in_(paiva_idt)),
+        ):
+            tila.vapaat_tekstit += (
+                await db.execute(select(func.count()).select_from(malli).where(ehto, kentta.is_not(None)))
+            ).scalar_one()
+
+    return tila
+
+
+def eraantyneet_lokiviesti(tila: EraantyneetTila) -> str | None:
+    """Käynnistysvaroituksen teksti tai None, jos mitään ei odota."""
+    if not tila.odottaa:
+        return None
+    return (
+        f"Henkilötietoja odottaa anonymisointia: {tila.henkilot} henkilöä, "
+        f"{tila.kuskit} kuskia, {tila.kayttajat} käyttäjätunnusta, "
+        f"{tila.vapaat_tekstit} vapaata tekstiä (tuotannot "
+        f"{', '.join(map(str, tila.eraantyneet_tuotannot)) or '-'}). "
+        "Aja: python -m app.anonymisoi --erääntyneet (ohje README:ssä)."
+    )

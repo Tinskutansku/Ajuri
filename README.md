@@ -421,6 +421,16 @@ python -m app.anonymisoi --kayttaja-id 3 --vahvista   # käyttäjätunnus
   työaikakirjanpitoa.
 - Komento on idempotentti: toinen ajo ei muuta mitään. Vahvistettu ajo
   kirjataan lokiin (vain id:t ja määrät).
+- **Muistutus:** kun jotain on erääntynyt, Tuotanto- ja
+  Koordinaattori-roolit näkevät sovelluksen yläreunassa keltaisen palkin
+  ("N henkilön tiedot ovat yli 90 päivää vanhoja"), ja backend kirjoittaa
+  käynnistyessään lokiin varoituksen. Luvut tulevat reitiltä
+  `GET /tietosuoja/eraantyneet`, joka vain lukee eikä anonymisoi mitään.
+- **Päättymispäivä:** jos tuotannolla ei ole päättymispäivää ja viimeisestä
+  kuvauspäivästä on yli 90 päivää, palkin alla kehotetaan asettamaan se.
+  Käyttöliittymässä ei ole vielä kenttää päättymispäivälle, joten se
+  asetetaan API:n kautta: `PUT /tuotannot/{id}` kentällä `paattyy`
+  (esim. `/docs`-sivulta kehityksessä).
 - Anonymisointi on peruuttamaton, eikä se ulotu jo otettuihin
   varmuuskopioihin.
 - Kehityskoneella Dockerissa: `docker compose exec app python -m app.anonymisoi ...`.

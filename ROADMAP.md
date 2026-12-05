@@ -313,13 +313,13 @@ Jaettu 4.12. kahteen osaan (yksi kohta = yksi PR): **P2a** komento ja
   anonymisoinnissa vain henkilön omat tehtävät.
 - Kentät ja arvot: `docs/tietosuoja.md` kohta 4. Skeemamuutosta ei tarvita.
 
-- **P2a `[PR #49]`** Komento `python -m app.anonymisoi`:
+- **P2a `[x]`** Komento `python -m app.anonymisoi`:
   - `--henkilo-id N` / `--kuski-id N`: pyynnöstä, taulukon mukaan
   - `--erääntyneet`: kaikki, joiden 90 päivää tai kanneaika on täynnä
   - `--kuiva-ajo` oletuksena: listaa mitä tehtäisiin. Varsinainen ajo
     vaatii `--vahvista`.
   - Tulostaa yhteenvedon (montako henkilöä, kuskia, käyttäjää)
-- **P2b `[ ]`** **Muistutus:**
+- **P2b `[PR #50]`** **Muistutus:**
   - `GET /tietosuoja/eraantyneet` (TUOTANTO, KOORDI) → montako odottaa
     anonymisointia ja milloin seuraava erääntyy
   - Frontissa TUOTANTO- ja KOORDI-roolille keltainen palkki, kun jotain on

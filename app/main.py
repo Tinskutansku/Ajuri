@@ -1,4 +1,5 @@
 import logging
+from datetime import date
 
 from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -11,6 +12,7 @@ from sqlalchemy.exc import InterfaceError, OperationalError
 from app.config import Settings, settings
 from app.rajoitukset import liikaa_pyyntoja, limiter
 from app.rooli import vaadi_kirjautuminen
+from app.services.anonymisointi import eraantyneet_lokiviesti, laske_eraantyneet
 from app.services.laskenta import sammuta_pooli
 from app.routers import (
     ajoneuvo,
@@ -27,6 +29,7 @@ from app.routers import (
     paiva_lokaatio,
     tehtava,
     tehtava_generointi,
+    tietosuoja,
     tuotanto,
     tuonti,
     versiot,
@@ -101,6 +104,23 @@ async def odottamaton_virhe(request: Request, exc: Exception) -> JSONResponse:
     return JSONResponse(status_code=500, content={"detail": SISAINEN_VIRHE})
 
 
+async def varoita_eraantyneista(session_tehdas=None) -> str | None:
+    """Käynnistyksessä lokiin varoitus, jos henkilötietoja odottaa
+    anonymisointia (ROADMAP P2b). Kaikki tuotannot, ei nimiä eikä
+    osoitteita. Tietokannan ongelma ei saa estää käynnistystä."""
+    if session_tehdas is None:
+        from app.database import AsyncSessionLocal as session_tehdas
+    try:
+        async with session_tehdas() as db:
+            viesti = eraantyneet_lokiviesti(await laske_eraantyneet(db, date.today()))
+    except Exception as e:  # noqa: BLE001 - käynnistys jatkuu joka tapauksessa
+        logger.info("Anonymisointia odottavien tarkistus ohitettiin: %r", e)
+        return None
+    if viesti:
+        logger.warning(viesti)
+    return viesti
+
+
 def luo_sovellus(asetukset: Settings) -> FastAPI:
     """Rakentaa sovelluksen annetuilla asetuksilla. Prodissa (ROADMAP L1)
     /docs, /redoc ja /openapi.json ovat pois päältä. Testit voivat rakentaa
@@ -113,6 +133,7 @@ def luo_sovellus(asetukset: Settings) -> FastAPI:
     app = FastAPI(title="Ajolista API", debug=False, **dokumentaatio)
     # Optimoinnin työprosessit suljetaan sovelluksen sammuessa (myös --reload).
     app.router.on_shutdown.append(sammuta_pooli)
+    app.router.on_startup.append(varoita_eraantyneista)
 
     app.add_middleware(
         CORSMiddleware,
@@ -148,6 +169,7 @@ def luo_sovellus(asetukset: Settings) -> FastAPI:
         optimointi.router,
         osoitteet.router,
         tuonti.router,
+        tietosuoja.router,
     ):
         app.include_router(reititin, dependencies=kirjautuneille)
 
