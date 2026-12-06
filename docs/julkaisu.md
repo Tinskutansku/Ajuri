@@ -110,6 +110,21 @@ python -m app.luo_kayttaja --email ... --rooli tuotanto
 Tämä on ainoa kohta, jossa kannan salasana käsitellään omalla koneella.
 Tyhjennä muuttuja komennon jälkeen.
 
+### 7. Tietosuojaselosteen linkki (valinnainen)
+
+Kirjautumissivulla näkyy linkki "Tietosuojaseloste", kun frontin buildissa
+on muuttuja `VITE_TIETOSUOJASELOSTE_URL` (pohja:
+[tietosuojaseloste-pohja.md](tietosuojaseloste-pohja.md)).
+
+1. `ajuri` (static site) → *Environment* → lisää
+   `VITE_TIETOSUOJASELOSTE_URL` = selosteen osoite, esim.
+   `https://tuotantoyhtio.fi/tietosuoja` → **Save**.
+2. **Manual Deploy → Deploy latest commit**, koska Vite lukee arvon
+   buildin aikana.
+
+Muuttuja ei ole `render.yaml`:ssa, joten se lisätään käsin. Demossa sitä ei
+tarvita. Yksi osoite koskee koko asennusta, ei tuotantokohtaisesti.
+
 ## Mitä julkaisussa tapahtuu
 
 Backendin käynnistyskomento (`render.yaml`, `dockerCommand`):

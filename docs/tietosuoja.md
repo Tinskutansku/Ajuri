@@ -134,8 +134,8 @@ vanhat ajolistat, versiodiffin ja tulostusversion.
 | JWT-token | käyttäjä-id, rooli, tuotanto-id | Ei nimeä eikä emailia. |
 | Selaimen `sessionStorage` (`frontend/src/istunto.js`) | token ja kirjautunut käyttäjä (email, nimi) | Häviää, kun välilehti suljetaan (K3). |
 | Excel-tuonti | ladattu tiedosto | Ei tallenneta. Esikatselu lukee muistissa, vahvistus tallentaa vain rivit. |
-| Ulkoiset palvelut | Photon (osoite-ehdotukset: kirjoitettu teksti), Nominatim (geokoodaus: osoite), OSRM (reititys: koordinaatit) | Osoitteet ja koordinaatit lähtevät kolmansille osapuolille. Tämä kuuluu tietosuojaselosteeseen (P3). Pyynnöissä ei ole nimiä. |
-| Varmuuskopiot | Render Postgres | Anonymisointi ei ulotu jo otettuihin varmuuskopioihin. Varmuuskopioiden säilytysaika pitää kertoa selosteessa (P3). |
+| Ulkoiset palvelut | Photon (osoite-ehdotukset: kirjoitettu teksti), Nominatim (geokoodaus: osoite), OSRM (reititys: koordinaatit) | Osoitteet ja koordinaatit lähtevät kolmansille osapuolille. Tämä kuuluu tietosuojaselosteeseen (P3). Pyynnöissä ei ole nimiä. Kirjattu selostepohjaan ([tietosuojaseloste-pohja.md](tietosuojaseloste-pohja.md), kohta 6). |
+| Varmuuskopiot | Render Postgres | Anonymisointi ei ulotu jo otettuihin varmuuskopioihin. Säilytysaika kerrotaan selosteessa (pohjan kohta 8, tuotanto täyttää). |
 
 ---
 
