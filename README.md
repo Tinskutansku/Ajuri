@@ -445,6 +445,19 @@ tasolle. Askeleet, salaisuudet ja ilmaisen tason rajat:
 [docs/julkaisu.md](docs/julkaisu.md). `DATABASE_URL` kelpaa myös muodossa
 `postgresql://...`, sovellus vaihtaa sen asyncpg-muotoon.
 
+### Tietosuojaseloste
+
+[docs/tietosuojaseloste-pohja.md](docs/tietosuojaseloste-pohja.md) on
+pohja, jonka tuotanto täyttää ja julkaisee omalla sivullaan. Tuotantoyhtiö
+on rekisterinpitäjä ja AJURI käsittelijä. Pohja ei ole juridinen neuvo.
+
+Kirjautumissivun alalaitaan tulee linkki "Tietosuojaseloste", kun frontti
+buildataan ympäristömuuttujalla `VITE_TIETOSUOJASELOSTE_URL`
+(esim. `frontend/.env`-tiedostoon). Ilman muuttujaa linkkiä ei näytetä.
+Vain `http://`- ja `https://`-osoitteet kelpaavat. Vite lukee arvon
+buildin aikana, joten muutos vaatii uuden buildin (Renderissä ks.
+[docs/julkaisu.md](docs/julkaisu.md), kohta 7).
+
 ## Testit
 
 ```

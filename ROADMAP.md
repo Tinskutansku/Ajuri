@@ -341,7 +341,7 @@ Jaettu 4.12. kahteen osaan (yksi kohta = yksi PR): **P2a** komento ja
     kohdalla, mutta lokaatioiden pisteet jäävät
   - lint + build, ohje kokeiluun
 
-### P3 `[ ]` Tietosuojaseloste ja käyttöohje
+### P3 `[PR #51]` Tietosuojaseloste ja käyttöohje
 - `docs/tietosuojaseloste-pohja.md`: pohja, jonka tuotanto täyttää
   (rekisterinpitäjä = tuotantoyhtiö, AJURI käsittelijänä). Merkitse
   selvästi pohjaksi, ei juridiseksi neuvoksi.

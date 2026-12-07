@@ -2,7 +2,9 @@
    (istunto.js). Backend antaa kaikista epäonnistumisista saman 401-viestin,
    ja se näytetään sellaisenaan.
    Demotila (ROADMAP M2): jos backendissä on DEMO=true, lomakkeen alla on
-   "Kokeile demoa" -napit, jotka kirjautuvat demokäyttäjäksi ilman salasanaa. */
+   "Kokeile demoa" -napit, jotka kirjautuvat demokäyttäjäksi ilman salasanaa.
+   Tietosuojaseloste (ROADMAP P3): linkki näkyy vain, jos buildissa on
+   VITE_TIETOSUOJASELOSTE_URL ja se on http(s)-osoite. */
 import { useEffect, useState } from "react";
 import { haeDemoTila, kirjaudu, kirjauduDemoon } from "./api.js";
 import { tallennaIstunto } from "./istunto.js";
@@ -19,6 +21,14 @@ const ilmoitusTyyli = (vari, tausta) => ({
   fontSize: 13,
   color: vari,
 });
+
+// Vain http(s): muuten esim. "javascript:"-osoite päätyisi linkiksi.
+function selosteenOsoite(arvo) {
+  const osoite = (arvo ?? "").trim();
+  return /^https?:\/\//i.test(osoite) ? osoite : null;
+}
+
+const SELOSTE_URL = selosteenOsoite(import.meta.env.VITE_TIETOSUOJASELOSTE_URL);
 
 const DEMONAPPI = {
   tuotanto: "Tuotantona",
@@ -145,6 +155,14 @@ export default function Kirjautuminen({ onKirjautunut, ilmoitus }) {
           </div>
         )}
       </section>
+
+      {SELOSTE_URL && (
+        <p style={{ ...vihje, textAlign: "center", marginTop: 14 }}>
+          <a href={SELOSTE_URL} target="_blank" rel="noopener noreferrer" style={{ color: C.teal, fontWeight: 700 }}>
+            Tietosuojaseloste
+          </a>
+        </p>
+      )}
     </div>
   );
 }
