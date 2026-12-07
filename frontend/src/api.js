@@ -267,3 +267,11 @@ export function haeOptimoinninTila(paivaId) {
 export function haeVersiodiff(aId, bId) {
   return pyyda(`/versiot/${aId}/diff/${bId}`);
 }
+
+// --- Tietosuojamuistutus (ROADMAP P2b) ---
+// Vastaus: { odottaa, henkiloita, kuskeja, kayttajia, vapaita_teksteja,
+//            eraantyneet_tuotannot, seuraava_eraantyy, ilman_paattymispaivaa: [{id, nimi}] }.
+// Vain TUOTANTO ja KOORDI (KUSKI saa 403).
+export function haeEraantyneet() {
+  return pyyda("/tietosuoja/eraantyneet");
+}
