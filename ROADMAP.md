@@ -362,7 +362,7 @@ ja kuskin tunnit säilyvät anonymisoinnissa kanneajan loppuun (ks. P).
 Excel-vienti tehdään `openpyxl`:llä, joka on jo riippuvuutena (O1), joten
 uutta riippuvuutta ei tarvita.
 
-### Q1 `[ ]` Backend: raportti ja Excel-vienti
+### Q1 `[PR #52]` Backend: raportti ja Excel-vienti
 - `GET /tuotannot/{id}/tyovuororaportti?alku=...&loppu=...` → per kuski ja
   päivä: suunniteltu vuoro julkaistusta versiosta, toteutunut vuoro jos
   kirjattu, tunnit, ylityöportaat (8–10 h, yli 10 h) ja viikkosaldo
