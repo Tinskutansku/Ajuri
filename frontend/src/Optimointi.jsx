@@ -193,7 +193,7 @@ export default function Optimointi({ voiMuokata = true }) {
       {!kiireinen && valittuId && <Versiodiff paivaId={Number(valittuId)} nykyinenVersioId={tulos?.versio_id} />}
 
       {tulos && <Tulostus tulos={tulos} paiva={valittuPaiva} />}
-      {tulos && <Tulos tulos={tulos} />}
+      {tulos && <Tulos tulos={tulos} paiva={valittuPaiva} />}
 
       {taustalla && !laskee && (
         <div style={{ textAlign: "center", padding: "40px 20px", fontFamily: "'Archivo',sans-serif", color: C.olive, fontWeight: 600 }}>

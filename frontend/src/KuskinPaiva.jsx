@@ -34,7 +34,7 @@ import {
   haeTehtavat,
   haeVersiot,
 } from "./api.js";
-import { C, Nappi, t } from "./ui.jsx";
+import { C, Nappi, tPaiva } from "./ui.jsx";
 import Versiodiff from "./Versiodiff.jsx";
 
 const VIIKONPAIVAT = ["su", "ma", "ti", "ke", "to", "pe", "la"];
@@ -75,7 +75,8 @@ const puhelinLinkki = (numero) => `tel:${numero.replace(/[^\d+]/g, "")}`;
    ovat samassa autossa yhtä aikaa (kimppakyyti). Keikat järjestetään
    noudon mukaan, ja uusi kyyti alkaa, kun seuraava nouto on vasta edellisten
    jättöjen jälkeen. */
-function ryhmitteleKyydeiksi(keikat) {
+function ryhmitteleKyydeiksi(keikat, vaihto) {
+  const t = (s) => tPaiva(s, vaihto);
   const jarjestetyt = [...keikat].sort(
     (a, b) => t(klo(a.nouto_klo)) - t(klo(b.nouto_klo)) || a.jarjestys - b.jarjestys
   );
@@ -88,7 +89,7 @@ function ryhmitteleKyydeiksi(keikat) {
       nykyinen.keikat.push(k);
       nykyinen.loppu = Math.max(nykyinen.loppu, jatto);
     } else {
-      nykyinen = { alku: nouto, loppu: jatto, keikat: [k] };
+      nykyinen = { alku: nouto, loppu: jatto, keikat: [k], vaihto };
       kyydit.push(nykyinen);
     }
   }
@@ -295,7 +296,8 @@ function Nouto({ k, onKeikkaMuuttui }) {
 }
 
 // Jätöt: samaan osoitteeseen samaan aikaan jätettävät yhdistetään.
-function jatot(keikat) {
+function jatot(keikat, vaihto) {
+  const t = (s) => tPaiva(s, vaihto);
   const tulos = [];
   for (const k of [...keikat].sort((a, b) => t(klo(a.jatto_klo)) - t(klo(b.jatto_klo)))) {
     const sama = tulos.find((j) => j.mihin === k.mihin && j.klo === klo(k.jatto_klo));
@@ -324,7 +326,7 @@ function Kyyti({ kyyti, nro, onKeikkaMuuttui }) {
           Kyyti {nro}
         </h2>
         <span style={kello}>
-          {klo(kyyti.keikat[0].nouto_klo)}–{jatot(kyyti.keikat).at(-1).klo}
+          {klo(kyyti.keikat[0].nouto_klo)}–{jatot(kyyti.keikat, kyyti.vaihto).at(-1).klo}
         </span>
         {kyyti.keikat.length > 1 && <span style={pieni}>{henkiloita} kyydissä</span>}
       </div>
@@ -337,7 +339,7 @@ function Kyyti({ kyyti, nro, onKeikkaMuuttui }) {
       ))}
 
       <div style={{ ...pieni, marginTop: 14, textTransform: "uppercase", letterSpacing: "0.06em" }}>Perillä</div>
-      {jatot(kyyti.keikat).map((j, i) => (
+      {jatot(kyyti.keikat, kyyti.vaihto).map((j, i) => (
         <div key={i} style={{ padding: "12px 0 0" }}>
           <div style={{ display: "flex", alignItems: "baseline", gap: 12, marginBottom: 8, flexWrap: "wrap" }}>
             <span style={kello}>{j.klo}</span>
@@ -423,7 +425,7 @@ export default function KuskinPaiva() {
   }
 
   const jarjestetytPaivat = [...paivat].sort((a, b) => a.pvm.localeCompare(b.pvm));
-  const kyydit = data ? ryhmitteleKyydeiksi(data.keikat) : [];
+  const kyydit = data ? ryhmitteleKyydeiksi(data.keikat, paiva?.vuorokausi_vaihtuu) : [];
 
   return (
     <div style={{ maxWidth: 560, margin: "0 auto" }}>

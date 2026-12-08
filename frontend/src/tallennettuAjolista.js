@@ -9,7 +9,7 @@
 // jääneiden syitä eikä skenaariovertailua. Ne puuttuvat tästä näkymästä
 // (Tulos piilottaa puuttuvat kentät), ja ne saa takaisin optimoimalla uudelleen.
 import { haeVersiot, haeKeikat, haeTehtavat, haePaivaKuskit, haeKuskit } from "./api.js";
-import { t, hhmm } from "./ui.jsx";
+import { tPaiva, hhmm } from "./ui.jsx";
 
 const klo = (aika) => aika.slice(0, 5); // "07:40:00" -> "07:40"
 
@@ -35,6 +35,10 @@ export async function haeTallennettuAjolista(paiva, versioId) {
     if (!perKuski.has(k.paiva_kuski_id)) perKuski.set(k.paiva_kuski_id, []);
     perKuski.get(k.paiva_kuski_id).push(k);
   }
+
+  // Yövuoro: puolenyön jälkeiset ajat järjestetään illan jälkeen.
+  const vaihto = paiva.vuorokausi_vaihtuu;
+  const t = (s) => tPaiva(s, vaihto);
 
   const kuskienAjolistat = [...perKuski.entries()].map(([paivaKuskiId, omat]) => {
     const kuski = kuskiById.get(paivaKuskiById.get(paivaKuskiId)?.kuski_id);

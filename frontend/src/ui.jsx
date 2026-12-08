@@ -23,8 +23,19 @@ export const t = (s) => {
   const [h, m] = s.split(":").map(Number);
   return h * 60 + (m || 0);
 };
-export const hhmm = (m) =>
-  `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+// Yön yli menevän päivän minuutit (yli 24:00) näytetään kellonaikana.
+export const hhmm = (m) => {
+  const k = ((m % 1440) + 1440) % 1440;
+  return `${String(Math.floor(k / 60)).padStart(2, "0")}:${String(k % 60).padStart(2, "0")}`;
+};
+
+// Kuvauspäivän minuutit yövuoro huomioiden (backend: app/services/vuorokausi.py).
+// Kellonaika ennen päivän vuorokauden vaihtoa (esim. 05:00) kuuluu seuraavaan
+// vuorokauteen: 02:00 -> 26:00. Ilman vaihtoa sama kuin t().
+export const tPaiva = (s, vaihto) => {
+  const m = t(s);
+  return vaihto && m < t(vaihto) ? m + 1440 : m;
+};
 
 // Selaimen kellonaika "HH:MM" (reoptimoinnin nyt-hetki).
 export const kelloNyt = () => {

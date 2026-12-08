@@ -116,6 +116,13 @@ voi johtaa kuskikohtaisen "tunteja jäljellä ennen ylitöitä" -rajan päiväll
 7. Kuskin vuoro alkaa aikaisintaan `vuoro_aikaisintaan`, päättyy viimeistään `vuoro_viimeistaan` (jos annettu); kova katto 13 h
 8. Nouto ja jättö samalla autolla, nouto ennen jättöä
 
+**Yön yli menevä kuvauspäivä.** Kaikki ajat ovat minuutteja kuvauspäivän
+alusta. Jos päivälle on asetettu `vuorokausi_vaihtuu` (enintään 06:00),
+sitä aiemmat kellonajat kuuluvat seuraavaan vuorokauteen: vaihto 05:00 →
+02:00 on 26:00. Aika-akseli on 30 h. Muunnos tehdään ennen optimoijaa
+(`app/services/vuorokausi.py`), joten rajoitteet ja kustannukset ovat samat.
+Myös reoptimoinnin `nyt` tulkitaan samoin.
+
 ## 4. Uudelleenoptimointi päivän aikana (`nyt` annettu)
 
 1. Lue pohjaversio (`pohjaversio_id` tai uusin julkaistu)

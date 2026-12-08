@@ -1,8 +1,8 @@
-import { C, Kortti, Badge, riviTyyli, vihje, t, hhmm, SOPIMUS_NIMI } from "./ui.jsx";
+import { C, Kortti, Badge, riviTyyli, vihje, tPaiva, hhmm, SOPIMUS_NIMI } from "./ui.jsx";
 
 const YLITYO_RAJA_MIN = 8 * 60;
 
-function Aikajana({ keikat, MIN, W }) {
+function Aikajana({ keikat, MIN, W, t }) {
   const tunnit = [];
   for (let h = Math.ceil(MIN / 60); h * 60 <= MIN + W; h += 2) tunnit.push(h);
 
@@ -32,7 +32,7 @@ function Aikajana({ keikat, MIN, W }) {
             paddingLeft: 2,
           }}
         >
-          {h}
+          {h % 24}
         </div>
       ))}
       {keikat.map((k, j) => {
@@ -59,7 +59,7 @@ function Aikajana({ keikat, MIN, W }) {
   );
 }
 
-function KuskinKortti({ kuski, nro, MIN, W }) {
+function KuskinKortti({ kuski, nro, MIN, W, t }) {
   const ylitoita = kuski.kesto_min > YLITYO_RAJA_MIN;
   const lisa =
     `${kuski.vuoro_alku}–${kuski.vuoro_loppu} · ` +
@@ -71,7 +71,7 @@ function KuskinKortti({ kuski, nro, MIN, W }) {
 
   return (
     <Kortti otsikko={kuski.nimi} nro={String(nro)} lisa={lisa}>
-      <Aikajana keikat={kuski.keikat} MIN={MIN} W={W} />
+      <Aikajana keikat={kuski.keikat} MIN={MIN} W={W} t={t} />
       {kuski.keikat.map((k, j) => (
         <div key={j} style={{ ...riviTyyli, padding: "5px 0" }}>
           <span style={{ fontFamily: "'IBM Plex Mono',monospace", fontWeight: 600, fontSize: 13, width: 96 }}>
@@ -146,7 +146,9 @@ function Skenaariot({ skenaariot }) {
   );
 }
 
-export default function Tulos({ tulos }) {
+export default function Tulos({ tulos, paiva }) {
+  // Yövuoro: puolenyön jälkeiset ajat aikajanalla illan jälkeen.
+  const t = (s) => tPaiva(s, paiva?.vuorokausi_vaihtuu);
   const kaikkiAjat = tulos.kuskit.flatMap((k) => k.keikat.flatMap((kk) => [t(kk.nouto_klo), t(kk.jatto_klo)]));
   const MIN = kaikkiAjat.length ? Math.max(0, Math.floor(Math.min(...kaikkiAjat) / 60) * 60 - 30) : 6 * 60;
   const MAX = kaikkiAjat.length ? Math.ceil(Math.max(...kaikkiAjat) / 60) * 60 + 30 : 21 * 60;
@@ -182,7 +184,7 @@ export default function Tulos({ tulos }) {
       <Sijoittamattomat sijoittamatta={tulos.sijoittamatta} />
 
       {tulos.kuskit.map((k, i) => (
-        <KuskinKortti key={k.paiva_kuski_id} kuski={k} nro={i + 1} MIN={MIN} W={W} />
+        <KuskinKortti key={k.paiva_kuski_id} kuski={k} nro={i + 1} MIN={MIN} W={W} t={t} />
       ))}
 
       <Skenaariot skenaariot={tulos.skenaariot} />

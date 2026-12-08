@@ -19,6 +19,10 @@ Niiden jälkeen on tehty (ROADMAPin vaiheet K–O):
 - **Excel-tuonti (O, V2 #2):** esikatselu, virheet riveittäin,
   pohjatiedosto, suojaukset (tiedostotyyppi, zip-pommi, kaavat)
 
+- **Yövuorot (Y, 8.12.):** kuvauspäivälle "vuorokausi vaihtuu klo X",
+  jolloin yön yli menevä päivä (call 18:00, wrap 03:00) optimoituu ja
+  näkyy raportissa oikein
+
 Seuraavaksi tietosuoja ennen pilottia (P): henkilötietojen anonymisointi
 pyynnöstä ja 90 päivää viimeisen kuvauspäivän jälkeen. Tanja päätti
 29.11., että se tehdään ennen muita ominaisuuksia. Sen jälkeen V2:n
