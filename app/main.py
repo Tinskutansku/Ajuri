@@ -32,6 +32,7 @@ from app.routers import (
     tietosuoja,
     tuotanto,
     tuonti,
+    tyovuororaportti,
     versiot,
 )
 
@@ -170,6 +171,7 @@ def luo_sovellus(asetukset: Settings) -> FastAPI:
         osoitteet.router,
         tuonti.router,
         tietosuoja.router,
+        tyovuororaportti.router,
     ):
         app.include_router(reititin, dependencies=kirjautuneille)
 

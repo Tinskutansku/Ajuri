@@ -319,7 +319,7 @@ Jaettu 4.12. kahteen osaan (yksi kohta = yksi PR): **P2a** komento ja
   - `--kuiva-ajo` oletuksena: listaa mitä tehtäisiin. Varsinainen ajo
     vaatii `--vahvista`.
   - Tulostaa yhteenvedon (montako henkilöä, kuskia, käyttäjää)
-- **P2b `[PR #50]`** **Muistutus:**
+- **P2b `[x]`** **Muistutus:**
   - `GET /tietosuoja/eraantyneet` (TUOTANTO, KOORDI) → montako odottaa
     anonymisointia ja milloin seuraava erääntyy
   - Frontissa TUOTANTO- ja KOORDI-roolille keltainen palkki, kun jotain on
@@ -341,7 +341,7 @@ Jaettu 4.12. kahteen osaan (yksi kohta = yksi PR): **P2a** komento ja
     kohdalla, mutta lokaatioiden pisteet jäävät
   - lint + build, ohje kokeiluun
 
-### P3 `[PR #51]` Tietosuojaseloste ja käyttöohje
+### P3 `[x]` Tietosuojaseloste ja käyttöohje
 - `docs/tietosuojaseloste-pohja.md`: pohja, jonka tuotanto täyttää
   (rekisterinpitäjä = tuotantoyhtiö, AJURI käsittelijänä). Merkitse
   selvästi pohjaksi, ei juridiseksi neuvoksi.
@@ -362,7 +362,7 @@ ja kuskin tunnit säilyvät anonymisoinnissa kanneajan loppuun (ks. P).
 Excel-vienti tehdään `openpyxl`:llä, joka on jo riippuvuutena (O1), joten
 uutta riippuvuutta ei tarvita.
 
-### Q1 `[ ]` Backend: raportti ja Excel-vienti
+### Q1 `[PR #52]` Backend: raportti ja Excel-vienti
 - `GET /tuotannot/{id}/tyovuororaportti?alku=...&loppu=...` → per kuski ja
   päivä: suunniteltu vuoro julkaistusta versiosta, toteutunut vuoro jos
   kirjattu, tunnit, ylityöportaat (8–10 h, yli 10 h) ja viikkosaldo
