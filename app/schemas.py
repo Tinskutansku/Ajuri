@@ -619,3 +619,67 @@ class TietosuojaEraantyneet(BaseModel):
     seuraava_eraantyy: date | None
     # Ilman päättymispäivää tuotannon tiedot eivät erääny (päätös 1B).
     ilman_paattymispaivaa: list[TuotantoLyhyt]
+
+
+# ---------------------------------------------------------------------------
+# Työvuororaportti (ROADMAP Q1)
+# ---------------------------------------------------------------------------
+
+class TyovuoroPaiva(BaseModel):
+    """Kuskin yksi päivä. `lahde` kertoo, kummasta vuorosta tunnit on
+    laskettu: "toteutunut" (kirjattu) ohittaa "suunnitellun" (julkaistu
+    ajolista). None = ei laskettu (ei julkaistua ajolistaa eikä kirjausta)."""
+
+    paiva_id: int
+    pvm: date
+    paiva_nro: str | None
+    paiva_kuski_id: int
+    iso_vuosi: int
+    iso_viikko: int
+    julkaistu_versio_id: int | None
+    suunniteltu_alku: time | None
+    suunniteltu_loppu: time | None
+    toteutunut_alku: time | None
+    toteutunut_loppu: time | None
+    lahde: str | None
+    tunnit: float
+    yli_8_h: float      # ylityön 1. porras, 8–10 h
+    yli_10_h: float     # ylityön 2. porras, yli 10 h
+    merkinta: str | None
+
+
+class TyovuoroViikko(BaseModel):
+    iso_vuosi: int
+    iso_viikko: int
+    tunnit: float
+    yli_8_h: float
+    yli_10_h: float
+    tavoite_h: float
+    erotus_h: float     # positiivinen = yli viikkotavoitteen
+    ylittyy: bool
+    osittainen: bool    # viikko on vain osittain raportin aikavälillä
+
+
+class TyovuoroKuski(BaseModel):
+    kuski_id: int
+    nimi: str
+    sopimus: str
+    tunnit: float
+    yli_8_h: float
+    yli_10_h: float
+    paivat: list[TyovuoroPaiva]
+    viikot: list[TyovuoroViikko]
+
+
+class PaivaIlmanJulkaisua(BaseModel):
+    paiva_id: int
+    pvm: date
+
+
+class Tyovuororaportti(BaseModel):
+    tuotanto_id: int
+    alku: date
+    loppu: date
+    viikkotavoite_h: float
+    kuskit: list[TyovuoroKuski]
+    paivat_ilman_julkaisua: list[PaivaIlmanJulkaisua]

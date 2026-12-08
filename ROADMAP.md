@@ -319,7 +319,7 @@ Jaettu 4.12. kahteen osaan (yksi kohta = yksi PR): **P2a** komento ja
   - `--kuiva-ajo` oletuksena: listaa mitä tehtäisiin. Varsinainen ajo
     vaatii `--vahvista`.
   - Tulostaa yhteenvedon (montako henkilöä, kuskia, käyttäjää)
-- **P2b `[PR #50]`** **Muistutus:**
+- **P2b `[x]`** **Muistutus:**
   - `GET /tietosuoja/eraantyneet` (TUOTANTO, KOORDI) → montako odottaa
     anonymisointia ja milloin seuraava erääntyy
   - Frontissa TUOTANTO- ja KOORDI-roolille keltainen palkki, kun jotain on
@@ -341,7 +341,7 @@ Jaettu 4.12. kahteen osaan (yksi kohta = yksi PR): **P2a** komento ja
     kohdalla, mutta lokaatioiden pisteet jäävät
   - lint + build, ohje kokeiluun
 
-### P3 `[PR #51]` Tietosuojaseloste ja käyttöohje
+### P3 `[x]` Tietosuojaseloste ja käyttöohje
 - `docs/tietosuojaseloste-pohja.md`: pohja, jonka tuotanto täyttää
   (rekisterinpitäjä = tuotantoyhtiö, AJURI käsittelijänä). Merkitse
   selvästi pohjaksi, ei juridiseksi neuvoksi.
