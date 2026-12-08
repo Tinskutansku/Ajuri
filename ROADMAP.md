@@ -389,7 +389,7 @@ Tehty päivällä Tanjan kanssa 8.12. (issue #53). Ennen tätä koko AJURI olett
 että kuvauspäivä mahtuu välille 00–24: call 18:00 ja wrap 03:00 tuotti
 järjettömän ajolistan tai sijoittamattomia keikkoja.
 
-### Y1 `[PR #?]` Vuorokauden vaihto kuvauspäivälle
+### Y1 `[PR #54]` Vuorokauden vaihto kuvauspäivälle
 - **Päätetty (Tanja 8.12.):** kevyt korjaus. Kuvauspäivälle kenttä
   `vuorokausi_vaihtuu` (tyhjä = päivä 00–24, enintään 06:00). Sitä aiemmat
   kellonajat kuuluvat seuraavaan vuorokauteen. Skeemamuutos ja migraatio
