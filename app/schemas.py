@@ -194,7 +194,20 @@ class KuvauspaivaBase(BaseModel):
     call_time: time
     lounas: time | None = None
     wrap_arvio: time | None = None
+    # Yövuorot (app/services/vuorokausi.py): tätä aiemmat kellonajat kuuluvat
+    # seuraavaan vuorokauteen. None = päivä on 00-24. Enintään 06:00, koska
+    # optimoijan aika-akseli on 30 h.
+    vuorokausi_vaihtuu: time | None = None
     huomiot: str | None = Field(default=None, max_length=TEKSTI_MAX)
+
+    @field_validator("vuorokausi_vaihtuu")
+    @classmethod
+    def _vaihto_enintaan_06(cls, v: time | None) -> time | None:
+        if v is not None and (v.hour, v.minute) > (6, 0):
+            raise ValueError("Vuorokauden vaihto voi olla enintään klo 06:00")
+        if v is not None and (v.hour, v.minute) == (0, 0):
+            return None  # 00:00 = sama kuin ei vaihtoa
+        return v
 
 
 class KuvauspaivaCreate(KuvauspaivaBase):

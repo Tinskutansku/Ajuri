@@ -19,8 +19,11 @@ vuoroa lasketa. Jos kuskin toteutunut vuoro on kuitenkin kirjattu, se on
 tehtyä työtä ja lasketaan mukaan (rivillä on silti merkintä).
 
 Vuoro yli puolenyön: jos toteutunut loppu on aiemmin kuin alku, loppu
-tulkitaan seuraavaksi päiväksi. Ajolistan keikat ovat kellonaikoja ilman
-päivämäärää, joten suunnitellussa vuorossa puolenyön ylitystä ei tunnisteta.
+tulkitaan seuraavaksi päiväksi. Suunnitellun vuoron keikat tulkitaan
+kuvauspäivän vuorokauden vaihdon mukaan (`kuvauspaiva.vuorokausi_vaihtuu`,
+ks. `app/services/vuorokausi.py`): vaihtoa aiemmat kellonajat kuuluvat
+seuraavaan vuorokauteen. Samaa tulkintaa käyttää optimoija, joten raportin
+tunnit vastaavat ajolistaa. Ilman vaihtoa päivä on 00-24 kuten ennen.
 
 Excel-vienti: tekstisolut, jotka alkavat merkeillä `=`, `+`, `-`, `@`,
 sarkaimella tai rivinvaihdolla, saavat eteensä heittomerkin, jotta
@@ -42,6 +45,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import AjolistaVersio, Keikka, Kuski, Kuvauspaiva, PaivaKuski
 from app.services.kustannus import tyoaikaportaat
+from app.services.vuorokausi import paivan_minuutit
 
 VIIKKOTAVOITE_H = 37.5
 MAX_PAIVIA = 62
@@ -213,15 +217,20 @@ async def laske_tyovuororaportti(
         if versio_id is None and not pk.tarjolla and not on_toteutunut:
             continue  # ei tarjolla eikä kirjattua työtä
 
-        suun_alku = min((k.nouto_klo for k in keikat), default=None)
-        suun_loppu = max((k.jatto_klo for k in keikat), default=None)
+        vaihto = paiva.vuorokausi_vaihtuu
+
+        def _avain(klo: time) -> int:
+            return paivan_minuutit(klo, vaihto)
+
+        suun_alku = min((k.nouto_klo for k in keikat), key=_avain, default=None)
+        suun_loppu = max((k.jatto_klo for k in keikat), key=_avain, default=None)
 
         if on_toteutunut:
             lahde = LAHDE_TOTEUTUNUT
             minuutit = vuoron_minuutit(pk.toteutunut_alku, pk.toteutunut_loppu, yli_puolenyon=True)
         elif suun_alku is not None and suun_loppu is not None:
             lahde = LAHDE_SUUNNITELTU
-            minuutit = vuoron_minuutit(suun_alku, suun_loppu, yli_puolenyon=False)
+            minuutit = max(0, _avain(suun_loppu) - _avain(suun_alku))
         else:
             lahde = None
             minuutit = 0

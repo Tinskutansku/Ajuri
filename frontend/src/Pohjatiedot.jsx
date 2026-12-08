@@ -20,6 +20,7 @@ const muotoilePaiva = (p) => ({
   call_time: aikaIn(p.call_time),
   lounas: aikaIn(p.lounas),
   wrap_arvio: aikaIn(p.wrap_arvio),
+  vuorokausi_vaihtuu: aikaIn(p.vuorokausi_vaihtuu),
 });
 const paivaPayload = (p) => ({
   tuotanto_id: p.tuotanto_id,
@@ -28,8 +29,12 @@ const paivaPayload = (p) => ({
   call_time: aikaOut(p.call_time),
   lounas: aikaOut(p.lounas),
   wrap_arvio: aikaOut(p.wrap_arvio),
+  vuorokausi_vaihtuu: aikaOut(p.vuorokausi_vaihtuu),
   huomiot: p.huomiot ?? null,
 });
+
+// Wrap kellonaikana ennen calliä (esim. call 18:00, wrap 03:00) = yön yli.
+const wrapYonYli = (p) => !!p.wrap_arvio && !!p.call_time && p.wrap_arvio < p.call_time;
 
 const muotoilePL = (r) => ({ ...r, siirtyma_klo: aikaIn(r.siirtyma_klo) });
 const plPayload = (r) => ({
@@ -565,6 +570,7 @@ export default function Pohjatiedot() {
                     call_time: "08:00",
                     lounas: "",
                     wrap_arvio: "",
+                    vuorokausi_vaihtuu: "",
                   })
                 }
               >
@@ -628,6 +634,15 @@ export default function Pohjatiedot() {
                 type="time"
                 value={uusiPaiva.wrap_arvio}
                 onChange={(v) => setUusiPaiva((u) => ({ ...u, wrap_arvio: v }))}
+                w={110}
+              />
+            </div>
+            <div>
+              <div style={pikkuLabel}>Vrk vaihtuu (yö)</div>
+              <Kentta
+                type="time"
+                value={uusiPaiva.vuorokausi_vaihtuu}
+                onChange={(v) => setUusiPaiva((u) => ({ ...u, vuorokausi_vaihtuu: v }))}
                 w={110}
               />
             </div>
@@ -700,8 +715,33 @@ export default function Pohjatiedot() {
                 w={110}
               />
             </div>
+            <div>
+              <div style={pikkuLabel}>Vrk vaihtuu (yö)</div>
+              <Kentta
+                type="time"
+                value={paiva.vuorokausi_vaihtuu}
+                onChange={(v) => muutaPaiva({ vuorokausi_vaihtuu: v })}
+                onBlur={() => paivaBlur("vuorokausi_vaihtuu")}
+                w={110}
+              />
+            </div>
             {!paiva.wrap_arvio && <Badge color={C.rust}>wrap puuttuu</Badge>}
+            {paiva.vuorokausi_vaihtuu && <Badge color={C.teal}>yövuoro</Badge>}
           </div>
+        )}
+        {paiva && wrapYonYli(paiva) && !paiva.vuorokausi_vaihtuu && (
+          <p style={vihje}>
+            Wrap on kellonaikana ennen calliä, eli kuvaus jatkuu yön yli. Aseta{" "}
+            <b>Vrk vaihtuu (yö)</b>, esim. 05:00, niin optimointi ja työvuororaportti
+            käsittelevät puolenyön jälkeiset ajat saman kuvauspäivän loppuna.
+          </p>
+        )}
+        {paiva && paiva.vuorokausi_vaihtuu && (
+          <p style={vihje}>
+            Yövuoro: ennen klo {paiva.vuorokausi_vaihtuu} olevat ajat kuuluvat tämän kuvauspäivän
+            loppuun (seuraavan vuorokauden puolelle). Enintään 06:00. Tyhjennä kenttä, jos päivä
+            on tavallinen.
+          </p>
         )}
         {paiva && !paiva.wrap_arvio && (
           <p style={vihje}>

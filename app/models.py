@@ -178,6 +178,10 @@ class Kuvauspaiva(Base):
     call_time: Mapped[time]
     lounas: Mapped[time | None]
     wrap_arvio: Mapped[time | None]
+    # Yövuorot: tätä aiemmat kellonajat kuuluvat seuraavaan vuorokauteen
+    # (esim. 05:00 -> 02:00 on 26:00). NULL = päivä on 00-24. Ks.
+    # app/services/vuorokausi.py.
+    vuorokausi_vaihtuu: Mapped[time | None]
     huomiot: Mapped[str | None] = mapped_column(Text)
 
     tuotanto: Mapped["Tuotanto"] = relationship(back_populates="paivat")

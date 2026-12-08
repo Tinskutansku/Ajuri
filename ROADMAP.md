@@ -383,7 +383,28 @@ uutta riippuvuutta ei tarvita.
   viikkosaldon ylitys korostettuna, "Lataa Excel" -nappi
 - **Valmis kun:** lint + build, kuvakaappaus, ohje kokeiluun seed-datalla
 
-## Vaihe R — Korjausehdotukset sijoittamattomille (V2 #5)
+## Vaihe Y — Yövuorot
+
+Tehty päivällä Tanjan kanssa 8.12. (issue #53). Ennen tätä koko AJURI oletti,
+että kuvauspäivä mahtuu välille 00–24: call 18:00 ja wrap 03:00 tuotti
+järjettömän ajolistan tai sijoittamattomia keikkoja.
+
+### Y1 `[PR #?]` Vuorokauden vaihto kuvauspäivälle
+- **Päätetty (Tanja 8.12.):** kevyt korjaus. Kuvauspäivälle kenttä
+  `vuorokausi_vaihtuu` (tyhjä = päivä 00–24, enintään 06:00). Sitä aiemmat
+  kellonajat kuuluvat seuraavaan vuorokauteen. Skeemamuutos ja migraatio
+  hyväksytty. Keikkojen ja tehtävien ajat tallentuvat yhä kellonaikoina.
+- Muunnos yhdessä paikassa: `app/services/vuorokausi.py`. Käyttäjät:
+  optimointi (myös reoptimoinnin nyt-hetki ja lukitut keikat),
+  työvuororaportti, frontin ajolista, aikajana, tulostusversio ja kuskin
+  näkymä.
+- Optimoijan tavoitefunktio ja rajoitteet ennallaan. Aika-akseli oli jo
+  30 h. Ainoa muutos: tehtävän oletusnoutoikkunan yläraja on parametri
+  (oletus 26:00 ennallaan, yöpäivällä 30:00).
+- Korvaa issuen #53 vaihtoehdot A–C. Raportti laskee suunnitellun yövuoron
+  saman tulkinnan mukaan kuin optimoija.
+
+
 
 "Näyttelijä 3 jäi ilman kyytiä → ota Kalle käyttöön, +88 €." Paketoi
 olemassa olevaa optimoijaa, **ei muuta optimoijan mallia**.

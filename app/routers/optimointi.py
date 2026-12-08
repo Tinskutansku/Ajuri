@@ -53,6 +53,11 @@ from app.services.optimoija import (
     vertaile_skenaarioita,
 )
 from app.services.router_client import RouterClient, get_router_client
+from app.services.vuorokausi import (
+    YOPAIVAN_NOUTO_VIIMEISTAAN_MIN,
+    ikkuna_min,
+    paivan_minuutit,
+)
 
 # Sijoittamattomien syyanalyysin aikaraja per yhden tehtävän ratkaisu, ks.
 # _optimoi_paiva.
@@ -61,11 +66,11 @@ ANALYYSIN_AIKARAJA_S = 1
 router = APIRouter(tags=["optimointi"])
 
 
-def _time_to_min(waktu: time | None) -> int | None:
-    return None if waktu is None else waktu.hour * 60 + waktu.minute
-
-
 def _min_to_time(minuutit: int) -> time:
+    """Minuutit päivän alusta -> kellonaika tallennusta varten. Yön yli
+    menevän päivän ajat (yli 24:00) kiertävät takaisin kellonajaksi; ne
+    tulkitaan uudelleen kuvauspäivän vuorokauden vaihdon mukaan
+    (app/services/vuorokausi.py)."""
     minuutit %= 24 * 60
     return time(hour=minuutit // 60, minute=minuutit % 60)
 
@@ -147,6 +152,13 @@ async def _optimoi_paiva(
         raise HTTPException(status_code=404, detail="Kuvauspäivää ei löytynyt")
     tuotanto = await db.get(Tuotanto, paiva.tuotanto_id)
 
+    # Yövuorot: kellonajat minuuteiksi kuvauspäivän vuorokauden vaihdon
+    # mukaan (esim. vaihto 05:00 -> 02:00 = 26:00). Ilman vaihtoa 00-24.
+    vaihto = paiva.vuorokausi_vaihtuu
+
+    def _time_to_min(klo: time | None) -> int | None:
+        return paivan_minuutit(klo, vaihto)
+
     kuski_rivit = (
         (
             await db.execute(
@@ -204,7 +216,7 @@ async def _optimoi_paiva(
         )
 
     # --- Reoptimointi: pohjaversio + lukitut keikat ---
-    nyt_min = _parse_hhmm(pyynto.nyt) if pyynto.nyt else None
+    nyt_min = _time_to_min(_min_to_time(_parse_hhmm(pyynto.nyt))) if pyynto.nyt else None
     pohjaversio: AjolistaVersio | None = None
     pohja_keikat: list[Keikka] = []
 
@@ -362,24 +374,30 @@ async def _optimoi_paiva(
     kuskit_kaikki = kuskit + kuskit_taydennykset
 
     # --- Rakenna tehtävät (lukitsemattomat) ---
-    tehtavat = [
-        TehtavaRow(
+    def _tehtava_row(teht: Tehtava) -> TehtavaRow:
+        nouto_a, nouto_v = ikkuna_min(
+            teht.nouto_aikaisintaan, teht.nouto_viimeistaan, vaihto, ankkuri="aikaisintaan"
+        )
+        perilla_a, perilla_v = ikkuna_min(
+            teht.perilla_aikaisintaan, teht.perilla_viimeistaan, vaihto, ankkuri="viimeistaan"
+        )
+        return TehtavaRow(
             id=teht.id,
             nimi=teht.nimi,
             mista=pyorista_piste((teht.mista_lat, teht.mista_lon)),
             mihin=pyorista_piste((teht.mihin_lat, teht.mihin_lon)),
             henkiloita=teht.henkiloita,
-            nouto_aikaisintaan=_time_to_min(teht.nouto_aikaisintaan),
-            nouto_viimeistaan=_time_to_min(teht.nouto_viimeistaan),
-            perilla_aikaisintaan=_time_to_min(teht.perilla_aikaisintaan),
-            perilla_viimeistaan=_time_to_min(teht.perilla_viimeistaan),
+            nouto_aikaisintaan=nouto_a,
+            nouto_viimeistaan=nouto_v,
+            perilla_aikaisintaan=perilla_a,
+            perilla_viimeistaan=perilla_v,
             lukittu_kuski_id=teht.lukittu_kuski_id,
             yksin=teht.yksin,
             edellinen_paiva_kuski_id=edellinen_kuski_map.get(teht.id),
             henkilo_bufferi_min=henkilo_bufferi_by_id.get(teht.henkilo_id, 0),
         )
-        for teht in ratkaistavat_tehtavat
-    ]
+
+    tehtavat = [_tehtava_row(teht) for teht in ratkaistavat_tehtavat]
 
     # --- Ajoaikamatriisi (matka_cache + reititys-API) ---
     pisteet = [k.aloitus for k in kuskit]
@@ -393,6 +411,8 @@ async def _optimoi_paiva(
         max_etuajassa_min=pyynto.max_etuajassa_min,
         max_kyytiaika_lisa_min=pyynto.max_kyytiaika_lisa_min,
     )
+    if vaihto is not None:
+        parametrit.oletus_nouto_viimeistaan_min = YOPAIVAN_NOUTO_VIIMEISTAAN_MIN
 
     # OR-Tools ajetaan erillisessä prosessissa (app/services/laskenta.py):
     # sen C++-ratkaisija pitää GIL:ää koko ratkaisun ajan, joten samassa

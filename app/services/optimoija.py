@@ -36,6 +36,10 @@ class OptimointiParametrit:
     aikaraja_s: int = 15
     max_etuajassa_min: int = 30
     max_kyytiaika_lisa_min: int = 25
+    # Noutoikkunan yläraja tehtävälle, jolla ei ole omaa nouto_viimeistaan-
+    # aikaa. Yön yli menevällä kuvauspäivällä router nostaa sen aika-akselin
+    # loppuun (app/services/vuorokausi.py), muuten oletus on ennallaan.
+    oletus_nouto_viimeistaan_min: int = 26 * 60
 
 
 @dataclass
@@ -182,6 +186,8 @@ def ratkaise(
     aika_transit_indices = [
         routing.RegisterTransitCallback(tee_aika_transit_cb(v)) for v in range(n_kuskia)
     ]
+    # Aika-akseli 30 h: yön yli menevän kuvauspäivän ajat ovat yli 24:00
+    # (app/services/vuorokausi.py, vaihto enintään 06:00).
     routing.AddDimensionWithVehicleTransits(aika_transit_indices, 24 * 60, 30 * 60, False, "Time")
     time_dim = routing.GetDimensionOrDie("Time")
 
@@ -189,7 +195,11 @@ def ratkaise(
         pick = manager.NodeToIndex(i)
         drop = manager.NodeToIndex(i + T)
         alku = teht.nouto_aikaisintaan if teht.nouto_aikaisintaan is not None else 5 * 60
-        loppu = teht.nouto_viimeistaan if teht.nouto_viimeistaan is not None else 26 * 60
+        loppu = (
+            teht.nouto_viimeistaan
+            if teht.nouto_viimeistaan is not None
+            else parametrit.oletus_nouto_viimeistaan_min
+        )
         time_dim.CumulVar(pick).SetRange(alku, loppu)
         if teht.perilla_viimeistaan is not None:
             aik = (
