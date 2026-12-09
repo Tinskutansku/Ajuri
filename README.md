@@ -541,20 +541,22 @@ Lisäksi kirjautuminen (salasanat, JWT, tuotantokohtainen näkyvyys),
 kovennukset (prod-asetukset, pyyntörajoitukset, syötteiden rajat,
 haavoittuvuusskannaus CI:ssä), demojulkaisu Renderiin, kuskin oma
 päivänäkymä puhelimelle (kuski näkee vain omat keikkansa ja kuittaa ne
-"Kyydissä" / "Perillä") sekä Excel-tuonti rekisteriin esikatseluineen.
+"Kyydissä" / "Perillä"), Excel-tuonti rekisteriin esikatseluineen,
+tietosuoja (anonymisointikomento, muistutus erääntyneistä tiedoista,
+tietosuojaselosteen pohja), yövuorot (vuorokauden vaihto kuvauspäivälle)
+sekä työvuororaportti: kuskien vuorot, ylityöportaat ja viikkosaldo
+(37,5 h) Raportti-välilehdellä ja Excelinä. Toteutuneet vuorot
+kirjataan Pohjatiedot-välilehdellä.
+
+![Työvuororaportti](docs/kuvakaappaukset/raportti-levea.png)
 
 **Seuraavaksi** ([ROADMAP.md](ROADMAP.md)):
 
-1. **Tietosuoja ennen pilottia (P):** henkilötietojen kartoitus,
-   anonymisointikomento pyynnöstä ja 90 päivää viimeisen kuvauspäivän
-   jälkeen, muistutus erääntyneistä sekä tietosuojaselosteen pohja
-2. **Työvuororaportti (Q):** kuskien vuorot, ylityöportaat ja
-   viikkosaldo (37,5 h) näkymänä ja Excel-vientinä
-3. **Korjausehdotukset sijoittamattomille (R):** "Ota Kalle käyttöön,
+1. **Korjausehdotukset sijoittamattomille (R):** "Ota Kalle käyttöön,
    +88 €" olemassa olevan optimoijan päälle
-4. **"Julkaistu versio vanhentunut" (S):** varoitus myös käsin tehdyistä
+2. **"Julkaistu versio vanhentunut" (S):** varoitus myös käsin tehdyistä
    muutoksista julkaisun jälkeen
-5. **Taksi-fallback (T):** sijoittamaton keikka taksille
+3. **Taksi-fallback (T):** sijoittamaton keikka taksille
    kustannusarvioineen
 
 Pidemmän aikavälin suunta ja perustelut ovat tiedostossa

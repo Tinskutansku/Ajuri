@@ -7,7 +7,14 @@ const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
 const OLETUS_AIKARAJA_MS = 20000;
 
 async function pyyda(polku, options = {}) {
-  const { aikarajaMs = OLETUS_AIKARAJA_MS, signal: kutsujanSignal, headers: lisaOtsakkeet, ...loput } = options;
+  const {
+    aikarajaMs = OLETUS_AIKARAJA_MS,
+    signal: kutsujanSignal,
+    headers: lisaOtsakkeet,
+    // "json" (oletus) tai "blob" (tiedostolataus, esim. Excel-vienti)
+    vastausMuoto = "json",
+    ...loput
+  } = options;
   const ohjain = new AbortController();
   const ajastin = setTimeout(() => ohjain.abort("aikaraja"), aikarajaMs);
   const peru = () => ohjain.abort(kutsujanSignal.reason);
@@ -56,6 +63,7 @@ async function pyyda(polku, options = {}) {
     throw new Error(viesti);
   }
   if (vastaus.status === 204) return null; // esim. DELETE, ei runkoa
+  if (vastausMuoto === "blob") return vastaus.blob();
   return vastaus.json();
 }
 
@@ -274,4 +282,21 @@ export function haeVersiodiff(aId, bId) {
 // Vain TUOTANTO ja KOORDI (KUSKI saa 403).
 export function haeEraantyneet() {
   return pyyda("/tietosuoja/eraantyneet");
+}
+
+// --- Työvuororaportti (ROADMAP Q1/Q2) ---
+// alku ja loppu muodossa "YYYY-MM-DD", aikaväli enintään 62 päivää (muuten 422).
+// Vastaus: { tuotanto_id, alku, loppu, viikkotavoite_h,
+//            kuskit: [{ kuski_id, nimi, sopimus, tunnit, yli_8_h, yli_10_h, paivat: [...], viikot: [...] }],
+//            paivat_ilman_julkaisua: [{ paiva_id, pvm }] }.
+// Vain TUOTANTO ja KOORDI (KUSKI saa 403).
+export function haeTyovuororaportti(tuotantoId, alku, loppu) {
+  const q = `alku=${encodeURIComponent(alku)}&loppu=${encodeURIComponent(loppu)}`;
+  return pyyda(`/tuotannot/${tuotantoId}/tyovuororaportti?${q}`, { aikarajaMs: 60000 });
+}
+// Sama raportti Excel-tiedostona (Blob). Haetaan fetchillä eikä linkkinä,
+// jotta Authorization-otsake kulkee mukana.
+export function lataaTyovuororaporttiExcel(tuotantoId, alku, loppu) {
+  const q = `alku=${encodeURIComponent(alku)}&loppu=${encodeURIComponent(loppu)}&muoto=xlsx`;
+  return pyyda(`/tuotannot/${tuotantoId}/tyovuororaportti?${q}`, { aikarajaMs: 60000, vastausMuoto: "blob" });
 }

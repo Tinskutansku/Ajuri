@@ -362,7 +362,7 @@ ja kuskin tunnit säilyvät anonymisoinnissa kanneajan loppuun (ks. P).
 Excel-vienti tehdään `openpyxl`:llä, joka on jo riippuvuutena (O1), joten
 uutta riippuvuutta ei tarvita.
 
-### Q1 `[PR #52]` Backend: raportti ja Excel-vienti
+### Q1 `[x]` Backend: raportti ja Excel-vienti
 - `GET /tuotannot/{id}/tyovuororaportti?alku=...&loppu=...` → per kuski ja
   päivä: suunniteltu vuoro julkaistusta versiosta, toteutunut vuoro jos
   kirjattu, tunnit, ylityöportaat (8–10 h, yli 10 h) ja viikkosaldo
@@ -376,7 +376,7 @@ uutta riippuvuutta ei tarvita.
 - **Valmis kun:** testit tunneille, porraslaskennalle, viikon vaihtumiselle,
   toteutunut vs. suunniteltu, Excel-sisällölle ja injektio-escapetukselle
 
-### Q2 `[ ]` Frontend: raportti ja toteutuneiden aikojen kirjaus
+### Q2 `[PR #Q2]` Frontend: raportti ja toteutuneiden aikojen kirjaus
 - Pohjatiedot-välilehdelle päivän kuskeille kentät toteutunut alku / loppu
   (olemassa oleva `PUT /paiva-kuskit/{id}`)
 - Uusi välilehti **Raportti**: aikavälin valinta, taulukko kuskeittain,
@@ -389,7 +389,7 @@ Tehty päivällä Tanjan kanssa 8.12. (issue #53). Ennen tätä koko AJURI olett
 että kuvauspäivä mahtuu välille 00–24: call 18:00 ja wrap 03:00 tuotti
 järjettömän ajolistan tai sijoittamattomia keikkoja.
 
-### Y1 `[PR #54]` Vuorokauden vaihto kuvauspäivälle
+### Y1 `[x]` Vuorokauden vaihto kuvauspäivälle
 - **Päätetty (Tanja 8.12.):** kevyt korjaus. Kuvauspäivälle kenttä
   `vuorokausi_vaihtuu` (tyhjä = päivä 00–24, enintään 06:00). Sitä aiemmat
   kellonajat kuuluvat seuraavaan vuorokauteen. Skeemamuutos ja migraatio
@@ -404,7 +404,7 @@ järjettömän ajolistan tai sijoittamattomia keikkoja.
 - Korvaa issuen #53 vaihtoehdot A–C. Raportti laskee suunnitellun yövuoron
   saman tulkinnan mukaan kuin optimoija.
 
-
+## Vaihe R — Korjausehdotukset sijoittamattomille (V2 #5)
 
 "Näyttelijä 3 jäi ilman kyytiä → ota Kalle käyttöön, +88 €." Paketoi
 olemassa olevaa optimoijaa, **ei muuta optimoijan mallia**.

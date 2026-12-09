@@ -403,8 +403,14 @@ export default function Pohjatiedot() {
   const tallennaPK = async (rivi, patch = {}) => {
     const uusi = { ...rivi, ...patch };
     try {
+      const lahetetty = JSON.stringify(pkPayload(uusi));
       const p = muotoilePK(await api.paivitaPaivaKuski(uusi.id, pkPayload(uusi)));
-      setPaivaKuskit((rs) => rs.map((x) => (x.id === p.id ? p : x)));
+      // Jos käyttäjä ehti muuttaa riviä tallennuksen aikana (esim. kirjoitti
+      // toteutuneen lopun, kun alun tallennus oli vielä matkalla), paikallista
+      // muutosta ei ylikirjoiteta. Sen oma blur tallentaa sen.
+      setPaivaKuskit((rs) =>
+        rs.map((x) => (x.id !== p.id ? x : JSON.stringify(pkPayload(x)) === lahetetty ? p : x))
+      );
       tallennettuPKRef.current[p.id] = p;
       setVirhe(null);
     } catch (e) {
@@ -979,6 +985,31 @@ export default function Pohjatiedot() {
                           w={110}
                         />
                       </span>
+                      {/* Toteutunut vuoro kirjataan päivän päätteeksi. Se ohittaa
+                          työvuororaportissa julkaistun ajolistan vuoron (Q1). */}
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                        <span style={pikkuLabel}>toteutunut</span>
+                        <Kentta
+                          type="time"
+                          label={`${k.nimi || "Kuski"}: toteutunut alku`}
+                          value={rivi.toteutunut_alku}
+                          onChange={(v) => muutaPK(rivi.id, { toteutunut_alku: v })}
+                          onBlur={() => pkBlur(rivi, "toteutunut_alku")}
+                          w={110}
+                        />
+                        <span style={{ fontFamily: "'IBM Plex Mono',monospace", fontSize: 11 }}>–</span>
+                        <Kentta
+                          type="time"
+                          label={`${k.nimi || "Kuski"}: toteutunut loppu`}
+                          value={rivi.toteutunut_loppu}
+                          onChange={(v) => muutaPK(rivi.id, { toteutunut_loppu: v })}
+                          onBlur={() => pkBlur(rivi, "toteutunut_loppu")}
+                          w={110}
+                        />
+                      </span>
+                      {!!rivi.toteutunut_alku !== !!rivi.toteutunut_loppu && (
+                        <Badge color={C.ochre}>kirjaa alku ja loppu</Badge>
+                      )}
                       <span style={{ marginLeft: "auto" }}>
                         <Ruksi
                           checked={rivi.tarjolla}
@@ -1001,6 +1032,11 @@ export default function Pohjatiedot() {
               Optimointi käyttää vain tarjolla olevia kuskeja, ja jokainen tarvitsee auton.
               Vuororajat ovat valinnaisia — esimerkiksi kuvaajan vuokra-auto voi olla
               käytettävissä vasta wrapin jälkeen.
+            </p>
+            <p style={vihje}>
+              Toteutunut vuoro kirjataan päivän päätteeksi. Kun sekä alku että loppu on
+              kirjattu, työvuororaportti laskee tunnit niistä eikä ajolistasta. Jos loppu on
+              ennen alkua, vuoro päättyy seuraavana päivänä.
             </p>
           </Kortti>
         </>
