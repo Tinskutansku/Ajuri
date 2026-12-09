@@ -16,12 +16,14 @@ import Tehtavat from "./Tehtavat.jsx";
 import Optimointi from "./Optimointi.jsx";
 import KuskinPaiva from "./KuskinPaiva.jsx";
 import TietosuojaMuistutus from "./TietosuojaMuistutus.jsx";
+import Raportti from "./Raportti.jsx";
 
 const TABS = [
   ["rekisteri", "☰ Rekisteri"],
   ["pohjatiedot", "◆ Pohjatiedot"],
   ["tehtavat", "▲ Tehtävät"],
   ["optimointi", "★ Optimointi"],
+  ["raportti", "■ Raportti"],
 ];
 
 // KUSKI saa vain lukea. Kuski ei näe välilehtiä lainkaan, vaan oman
@@ -145,6 +147,7 @@ export default function App() {
           {tab === "pohjatiedot" && <Pohjatiedot />}
           {tab === "tehtavat" && <Tehtavat />}
           {tab === "optimointi" && <Optimointi voiMuokata={muokkaaja} />}
+          {tab === "raportti" && <Raportti />}
         </main>
       )}
     </div>
