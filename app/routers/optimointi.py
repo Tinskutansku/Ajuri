@@ -85,6 +85,114 @@ def _parse_hhmm(teksti: str) -> int:
     return int(h) * 60 + int(m)
 
 
+# --- Optimoinnin syötteen luku tietokannasta ---
+# Käytössä myös korjausehdotuksissa (app/routers/korjausehdotukset.py),
+# jotta molemmat näkevät päivän samalla tavalla.
+
+
+def kuskin_tuntihinta(kuski: Kuski, tuotanto: Tuotanto) -> float:
+    """Kuskin oma tuntihinta, tai tuotannon oletus jos sitä ei ole."""
+    return kuski.tuntihinta_eur if kuski.tuntihinta_eur is not None else tuotanto.tuntihinta_eur
+
+
+async def hae_tarjolla_olevat_kuskit(db: AsyncSession, paiva_id: int) -> list[PaivaKuski]:
+    """Päivän tarjolla olevat aktiiviset kuskit. 422, jos joltain puuttuu
+    ajoneuvo tai koti-koordinaatit (optimointia ei voi ajaa)."""
+    kuski_rivit = (
+        (
+            await db.execute(
+                select(PaivaKuski)
+                .join(Kuski, PaivaKuski.kuski_id == Kuski.id)
+                .where(
+                    PaivaKuski.paiva_id == paiva_id,
+                    PaivaKuski.tarjolla.is_(True),
+                    Kuski.aktiivinen.is_(True),
+                )
+                .options(selectinload(PaivaKuski.kuski), selectinload(PaivaKuski.ajoneuvo))
+            )
+        )
+        .scalars()
+        .all()
+    )
+    for pk in kuski_rivit:
+        if pk.ajoneuvo is None:
+            raise HTTPException(
+                status_code=422,
+                detail=f"Kuskille {pk.kuski.nimi} ei ole valittu ajoneuvoa tälle päivälle",
+            )
+        if pk.kuski.koti_lat is None or pk.kuski.koti_lon is None:
+            raise HTTPException(
+                status_code=422, detail=f"Kuskilta {pk.kuski.nimi} puuttuu koti-koordinaatit"
+            )
+    return list(kuski_rivit)
+
+
+async def hae_aktiiviset_tehtavat(db: AsyncSession, paiva_id: int) -> list[Tehtava]:
+    """Päivän aktiiviset tehtävät. 422, jos jolta tahansa puuttuu koordinaatit."""
+    kaikki_tehtavat = (
+        (
+            await db.execute(
+                select(Tehtava).where(
+                    Tehtava.paiva_id == paiva_id, Tehtava.aktiivinen.is_(True)
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    for teht in kaikki_tehtavat:
+        if None in (teht.mista_lat, teht.mista_lon, teht.mihin_lat, teht.mihin_lon):
+            raise HTTPException(
+                status_code=422, detail=f"Tehtävältä '{teht.nimi}' puuttuu koordinaatit"
+            )
+    return list(kaikki_tehtavat)
+
+
+async def hae_henkiloiden_bufferit(db: AsyncSession, tehtavat: list[Tehtava]) -> dict[int, int]:
+    """henkilo_id -> henkilökohtainen noutobufferi (spec §8)."""
+    henkilo_ids = {t.henkilo_id for t in tehtavat if t.henkilo_id is not None}
+    if not henkilo_ids:
+        return {}
+    return dict(
+        (
+            await db.execute(
+                select(Henkilo.id, Henkilo.nouto_bufferi_min).where(Henkilo.id.in_(henkilo_ids))
+            )
+        ).all()
+    )
+
+
+def rakenna_tehtava_rivi(
+    teht: Tehtava,
+    vaihto: time | None,
+    henkilo_bufferi_min: int = 0,
+    edellinen_paiva_kuski_id: int | None = None,
+) -> TehtavaRow:
+    """Tehtävä optimoijan riviksi. Kellonajat minuuteiksi kuvauspäivän
+    vuorokauden vaihdon mukaan (app/services/vuorokausi.py)."""
+    nouto_a, nouto_v = ikkuna_min(
+        teht.nouto_aikaisintaan, teht.nouto_viimeistaan, vaihto, ankkuri="aikaisintaan"
+    )
+    perilla_a, perilla_v = ikkuna_min(
+        teht.perilla_aikaisintaan, teht.perilla_viimeistaan, vaihto, ankkuri="viimeistaan"
+    )
+    return TehtavaRow(
+        id=teht.id,
+        nimi=teht.nimi,
+        mista=pyorista_piste((teht.mista_lat, teht.mista_lon)),
+        mihin=pyorista_piste((teht.mihin_lat, teht.mihin_lon)),
+        henkiloita=teht.henkiloita,
+        nouto_aikaisintaan=nouto_a,
+        nouto_viimeistaan=nouto_v,
+        perilla_aikaisintaan=perilla_a,
+        perilla_viimeistaan=perilla_v,
+        lukittu_kuski_id=teht.lukittu_kuski_id,
+        yksin=teht.yksin,
+        edellinen_paiva_kuski_id=edellinen_paiva_kuski_id,
+        henkilo_bufferi_min=henkilo_bufferi_min,
+    )
+
+
 @router.get("/paivat/{paiva_id}/optimointi", response_model=OptimoinninTila)
 async def optimoinnin_tila(
     paiva_id: int,
@@ -159,61 +267,11 @@ async def _optimoi_paiva(
     def _time_to_min(klo: time | None) -> int | None:
         return paivan_minuutit(klo, vaihto)
 
-    kuski_rivit = (
-        (
-            await db.execute(
-                select(PaivaKuski)
-                .join(Kuski, PaivaKuski.kuski_id == Kuski.id)
-                .where(
-                    PaivaKuski.paiva_id == paiva_id,
-                    PaivaKuski.tarjolla.is_(True),
-                    Kuski.aktiivinen.is_(True),
-                )
-                .options(selectinload(PaivaKuski.kuski), selectinload(PaivaKuski.ajoneuvo))
-            )
-        )
-        .scalars()
-        .all()
-    )
-    for pk in kuski_rivit:
-        if pk.ajoneuvo is None:
-            raise HTTPException(
-                status_code=422,
-                detail=f"Kuskille {pk.kuski.nimi} ei ole valittu ajoneuvoa tälle päivälle",
-            )
-        if pk.kuski.koti_lat is None or pk.kuski.koti_lon is None:
-            raise HTTPException(
-                status_code=422, detail=f"Kuskilta {pk.kuski.nimi} puuttuu koti-koordinaatit"
-            )
-
-    kaikki_tehtavat = (
-        (
-            await db.execute(
-                select(Tehtava).where(
-                    Tehtava.paiva_id == paiva_id, Tehtava.aktiivinen.is_(True)
-                )
-            )
-        )
-        .scalars()
-        .all()
-    )
-    for teht in kaikki_tehtavat:
-        if None in (teht.mista_lat, teht.mista_lon, teht.mihin_lat, teht.mihin_lon):
-            raise HTTPException(
-                status_code=422, detail=f"Tehtävältä '{teht.nimi}' puuttuu koordinaatit"
-            )
+    kuski_rivit = await hae_tarjolla_olevat_kuskit(db, paiva_id)
+    kaikki_tehtavat = await hae_aktiiviset_tehtavat(db, paiva_id)
     tehtava_by_id = {t.id: t for t in kaikki_tehtavat}
 
-    henkilo_ids = {t.henkilo_id for t in kaikki_tehtavat if t.henkilo_id is not None}
-    henkilo_bufferi_by_id: dict[int, int] = {}
-    if henkilo_ids:
-        henkilo_bufferi_by_id = dict(
-            (
-                await db.execute(
-                    select(Henkilo.id, Henkilo.nouto_bufferi_min).where(Henkilo.id.in_(henkilo_ids))
-                )
-            ).all()
-        )
+    henkilo_bufferi_by_id = await hae_henkiloiden_bufferit(db, kaikki_tehtavat)
 
     # --- Reoptimointi: pohjaversio + lukitut keikat ---
     nyt_min = _time_to_min(_min_to_time(_parse_hhmm(pyynto.nyt))) if pyynto.nyt else None
@@ -335,11 +393,7 @@ async def _optimoi_paiva(
             kuski_id=pk.kuski_id,
             nimi=pk.kuski.nimi,
             sopimus=pk.kuski.sopimus,
-            tuntihinta=(
-                pk.kuski.tuntihinta_eur
-                if pk.kuski.tuntihinta_eur is not None
-                else tuotanto.tuntihinta_eur
-            ),
+            tuntihinta=kuskin_tuntihinta(pk.kuski, tuotanto),
             paikkoja=pk.ajoneuvo.mukavuuspaikat,
             aloitus=kuskin_alkutila.get(pk.id, (None, None))[0]
             or pyorista_piste((pk.kuski.koti_lat, pk.kuski.koti_lon)),
@@ -360,11 +414,7 @@ async def _optimoi_paiva(
             kuski_id=pk.kuski_id,
             nimi=pk.kuski.nimi,
             sopimus=pk.kuski.sopimus,
-            tuntihinta=(
-                pk.kuski.tuntihinta_eur
-                if pk.kuski.tuntihinta_eur is not None
-                else tuotanto.tuntihinta_eur
-            ),
+            tuntihinta=kuskin_tuntihinta(pk.kuski, tuotanto),
             paikkoja=pk.ajoneuvo.mukavuuspaikat if pk.ajoneuvo is not None else 0,
             aloitus=(0.0, 0.0),
             pickup_bufferi_min=pk.kuski.pickup_bufferi_min,
@@ -375,26 +425,11 @@ async def _optimoi_paiva(
 
     # --- Rakenna tehtävät (lukitsemattomat) ---
     def _tehtava_row(teht: Tehtava) -> TehtavaRow:
-        nouto_a, nouto_v = ikkuna_min(
-            teht.nouto_aikaisintaan, teht.nouto_viimeistaan, vaihto, ankkuri="aikaisintaan"
-        )
-        perilla_a, perilla_v = ikkuna_min(
-            teht.perilla_aikaisintaan, teht.perilla_viimeistaan, vaihto, ankkuri="viimeistaan"
-        )
-        return TehtavaRow(
-            id=teht.id,
-            nimi=teht.nimi,
-            mista=pyorista_piste((teht.mista_lat, teht.mista_lon)),
-            mihin=pyorista_piste((teht.mihin_lat, teht.mihin_lon)),
-            henkiloita=teht.henkiloita,
-            nouto_aikaisintaan=nouto_a,
-            nouto_viimeistaan=nouto_v,
-            perilla_aikaisintaan=perilla_a,
-            perilla_viimeistaan=perilla_v,
-            lukittu_kuski_id=teht.lukittu_kuski_id,
-            yksin=teht.yksin,
-            edellinen_paiva_kuski_id=edellinen_kuski_map.get(teht.id),
+        return rakenna_tehtava_rivi(
+            teht,
+            vaihto,
             henkilo_bufferi_min=henkilo_bufferi_by_id.get(teht.henkilo_id, 0),
+            edellinen_paiva_kuski_id=edellinen_kuski_map.get(teht.id),
         )
 
     tehtavat = [_tehtava_row(teht) for teht in ratkaistavat_tehtavat]

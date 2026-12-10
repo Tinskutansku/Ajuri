@@ -4,7 +4,7 @@ Create-malli (syöte) ja Read-malli (vastaus, sisältää id:n)."""
 from __future__ import annotations
 
 from datetime import date, datetime, time
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -498,6 +498,46 @@ class OptimointiVastaus(BaseModel):
     kuskit: list[KuskinAjolista]
     sijoittamatta: list[Sijoittamaton]
     skenaariot: list[Skenaario] | None = None
+
+
+# ---------------------------------------------------------------------------
+# Korjausehdotukset sijoittamattomille (ROADMAP R1)
+# ---------------------------------------------------------------------------
+
+
+class SijoitettuTehtava(BaseModel):
+    tehtava_id: int
+    nimi: str
+
+
+class Korjausehdotus(BaseModel):
+    kuski_id: int
+    nimi: str
+    # "tarjolle": päivän kuski, jonka tarjolla=false -> asetetaan true.
+    # "lisaa_paivaan": rekisterin kuski lisätään päivään ajoneuvon kanssa.
+    toimenpide: Literal["tarjolle", "lisaa_paivaan"]
+    paiva_kuski_id: int | None  # vain "tarjolle"
+    ajoneuvo_id: int
+    ajoneuvo_nimi: str
+    sijoitettuja: int
+    sijoittamatta_jaa: int
+    sijoitetut: list[SijoitettuTehtava]
+    lisakustannus_eur: float
+    kokonaiskustannus_eur: float
+
+
+class HylattyEhdokas(BaseModel):
+    kuski_id: int
+    nimi: str
+    syy: str
+
+
+class KorjausehdotuksetVastaus(BaseModel):
+    versio_id: int
+    sijoittamatta: int
+    kokonaiskustannus_eur: float
+    ehdotukset: list[Korjausehdotus]
+    hylatyt: list[HylattyEhdokas]
 
 
 # ---------------------------------------------------------------------------

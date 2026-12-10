@@ -376,7 +376,7 @@ uutta riippuvuutta ei tarvita.
 - **Valmis kun:** testit tunneille, porraslaskennalle, viikon vaihtumiselle,
   toteutunut vs. suunniteltu, Excel-sisällölle ja injektio-escapetukselle
 
-### Q2 `[PR #55]` Frontend: raportti ja toteutuneiden aikojen kirjaus
+### Q2 `[x]` Frontend: raportti ja toteutuneiden aikojen kirjaus
 - Pohjatiedot-välilehdelle päivän kuskeille kentät toteutunut alku / loppu
   (olemassa oleva `PUT /paiva-kuskit/{id}`)
 - Uusi välilehti **Raportti**: aikavälin valinta, taulukko kuskeittain,
@@ -409,7 +409,7 @@ järjettömän ajolistan tai sijoittamattomia keikkoja.
 "Näyttelijä 3 jäi ilman kyytiä → ota Kalle käyttöön, +88 €." Paketoi
 olemassa olevaa optimoijaa, **ei muuta optimoijan mallia**.
 
-### R1 `[ ]` Backend: ehdotukset
+### R1 `[PR #56]` Backend: ehdotukset
 - Uusi moduuli `app/services/korjausehdotukset.py`, joka kutsuu
   olemassa olevaa `ratkaise()`-funktiota. `optimoija.py`:n tavoitefunktioon,
   rajoitteisiin tai kustannuslogiikkaan ei kosketa.
