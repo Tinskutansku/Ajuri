@@ -376,7 +376,7 @@ uutta riippuvuutta ei tarvita.
 - **Valmis kun:** testit tunneille, porraslaskennalle, viikon vaihtumiselle,
   toteutunut vs. suunniteltu, Excel-sisällölle ja injektio-escapetukselle
 
-### Q2 `[PR #55]` Frontend: raportti ja toteutuneiden aikojen kirjaus
+### Q2 `[x]` Frontend: raportti ja toteutuneiden aikojen kirjaus
 - Pohjatiedot-välilehdelle päivän kuskeille kentät toteutunut alku / loppu
   (olemassa oleva `PUT /paiva-kuskit/{id}`)
 - Uusi välilehti **Raportti**: aikavälin valinta, taulukko kuskeittain,
