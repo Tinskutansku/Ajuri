@@ -271,6 +271,18 @@ export function asetaKeikanTila(keikkaId, tila) {
 export function haeOptimoinninTila(paivaId) {
   return pyyda(`/paivat/${paivaId}/optimointi`);
 }
+// --- Korjausehdotukset sijoittamattomille (ROADMAP R1/R2) ---
+// Vastaus: { versio_id, sijoittamatta, kokonaiskustannus_eur,
+//            ehdotukset: [{ kuski_id, nimi, toimenpide: "tarjolle" | "lisaa_paivaan",
+//                           paiva_kuski_id, ajoneuvo_id, ajoneuvo_nimi, sijoitettuja,
+//                           sijoittamatta_jaa, sijoitetut: [{tehtava_id, nimi}],
+//                           lisakustannus_eur, kokonaiskustannus_eur }],
+//            hylatyt: [{ kuski_id, nimi, syy }] }.
+// Ei tallenna mitään. Kokeilee enintään 10 ehdokasta noin 2 s kukin.
+// Vain TUOTANTO ja KOORDI (KUSKI saa 403), 409 jos optimointi on käynnissä.
+export function haeKorjausehdotukset(versioId) {
+  return pyyda(`/versiot/${versioId}/korjausehdotukset`, { method: "POST", aikarajaMs: 120000 });
+}
 // a = vanha, b = uusi. KUSKI-roolilla kustannuskentät puuttuvat vastauksesta.
 export function haeVersiodiff(aId, bId) {
   return pyyda(`/versiot/${aId}/diff/${bId}`);

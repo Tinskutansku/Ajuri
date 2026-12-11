@@ -409,7 +409,7 @@ järjettömän ajolistan tai sijoittamattomia keikkoja.
 "Näyttelijä 3 jäi ilman kyytiä → ota Kalle käyttöön, +88 €." Paketoi
 olemassa olevaa optimoijaa, **ei muuta optimoijan mallia**.
 
-### R1 `[PR #56]` Backend: ehdotukset
+### R1 `[x]` Backend: ehdotukset
 - Uusi moduuli `app/services/korjausehdotukset.py`, joka kutsuu
   olemassa olevaa `ratkaise()`-funktiota. `optimoija.py`:n tavoitefunktioon,
   rajoitteisiin tai kustannuslogiikkaan ei kosketa.
