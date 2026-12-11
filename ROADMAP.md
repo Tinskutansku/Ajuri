@@ -428,7 +428,7 @@ olemassa olevaa optimoijaa, **ei muuta optimoijan mallia**.
 - **Valmis kun:** testit synteettisellä päivällä (ehdotus löytyy, ehdokasta
   ei ole, auto puuttuu, kaikki jo sijoitettu → tyhjä lista)
 
-### R2 `[ ]` Frontend: ehdotukset tulosnäkymään
+### R2 `[PR #57]` Frontend: ehdotukset tulosnäkymään
 - Sijoittamattomien listan alle "Etsi korjausehdotukset" → kortit
   ("Ota Kalle käyttöön: sijoittaa 2/2, +88 €")
 - "Käytä" lisää kuskin päivään (tai `tarjolla=true`) ja käynnistää
