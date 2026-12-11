@@ -1,5 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { haeKuvauspaivat, haeOptimoinninTila, optimoiPaiva } from "./api.js";
+import {
+  haeKuvauspaivat,
+  haeOptimoinninTila,
+  haePaivaKuskit,
+  luoPaivaKuski,
+  optimoiPaiva,
+  paivitaPaivaKuski,
+} from "./api.js";
 import { haeTallennettuAjolista } from "./tallennettuAjolista.js";
 import { C, Nappi, Kortti, pikkuLabel, kelloNyt } from "./ui.jsx";
 import Tulos from "./Tulos.jsx";
@@ -21,6 +28,9 @@ export default function Optimointi({ voiMuokata = true }) {
   const [taustalla, setTaustalla] = useState(false);
   // Kasvatetaan, kun tila pitää tarkistaa uudelleen (oma optimointi epäonnistui).
   const [tarkistus, setTarkistus] = useState(0);
+  // Kasvatetaan, kun päivän kuskit muuttuvat muualla kuin KuskitPelissa-
+  // kortissa (korjausehdotuksen käyttö), jotta kortti hakee rivit uudelleen.
+  const [kuskitMuuttui, setKuskitMuuttui] = useState(0);
   const tulosVersioRef = useRef(null);
   useEffect(() => {
     tulosVersioRef.current = tulos?.versio_id ?? null;
@@ -110,6 +120,29 @@ export default function Optimointi({ voiMuokata = true }) {
       ? optimoi({ aikaraja_s: 8, nyt: kelloNyt(), pohjaversio_id: tulos.versio_id, skenaariot: false })
       : optimoi();
 
+  // Korjausehdotuksen "Käytä" (ROADMAP R2): kuski tarjolle tai päivään,
+  // sitten koko päivän uusi optimointi. Ehdotukset laskettiin koko päivälle
+  // ilman nyt-hetkeä, joten uusikin optimointi tehdään samoin. Skenaariot
+  // jätetään pois, jotta uusi lista valmistuu nopeasti.
+  const kaytaEhdotus = async (e) => {
+    if (e.toimenpide === "tarjolle") {
+      const rivit = await haePaivaKuskit(valittuPaiva.id);
+      const rivi = rivit.find((r) => r.id === e.paiva_kuski_id);
+      if (!rivi) throw new Error("Kuskin päivärivi on poistettu. Hae ehdotukset uudelleen.");
+      const { id, ...data } = rivi;
+      await paivitaPaivaKuski(id, { ...data, tarjolla: true });
+    } else {
+      await luoPaivaKuski({
+        paiva_id: valittuPaiva.id,
+        kuski_id: e.kuski_id,
+        ajoneuvo_id: e.ajoneuvo_id,
+        tarjolla: true,
+      });
+    }
+    setKuskitMuuttui((n) => n + 1);
+    await optimoi({ aikaraja_s: 8, skenaariot: false });
+  };
+
   const kiireinen = laskee || taustalla;
 
   return (
@@ -170,7 +203,13 @@ export default function Optimointi({ voiMuokata = true }) {
         )}
       </Kortti>
 
-      <KuskitPelissa paiva={valittuPaiva} onReoptimoi={reoptimoi} laskee={kiireinen} voiMuokata={voiMuokata} />
+      <KuskitPelissa
+        paiva={valittuPaiva}
+        onReoptimoi={reoptimoi}
+        laskee={kiireinen}
+        voiMuokata={voiMuokata}
+        paivitys={kuskitMuuttui}
+      />
 
       {virhe && (
         <div
@@ -193,7 +232,14 @@ export default function Optimointi({ voiMuokata = true }) {
       {!kiireinen && valittuId && <Versiodiff paivaId={Number(valittuId)} nykyinenVersioId={tulos?.versio_id} />}
 
       {tulos && <Tulostus tulos={tulos} paiva={valittuPaiva} />}
-      {tulos && <Tulos tulos={tulos} paiva={valittuPaiva} />}
+      {tulos && (
+        <Tulos
+          tulos={tulos}
+          paiva={valittuPaiva}
+          onKaytaEhdotus={voiMuokata ? kaytaEhdotus : undefined}
+          laskee={kiireinen}
+        />
+      )}
 
       {taustalla && !laskee && (
         <div style={{ textAlign: "center", padding: "40px 20px", fontFamily: "'Archivo',sans-serif", color: C.olive, fontWeight: 600 }}>

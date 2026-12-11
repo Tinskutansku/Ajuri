@@ -11,7 +11,9 @@ import { useEffect, useState } from "react";
 import { haeKuskit, haePaivaKuskit, paivitaPaivaKuski } from "./api.js";
 import { C, Kortti, Nappi, Badge, riviTyyli, vihje, kelloNyt } from "./ui.jsx";
 
-export default function KuskitPelissa({ paiva, onReoptimoi, laskee, voiMuokata = true }) {
+// paivitys: kasvava luku, jonka muutos hakee päivän kuskit uudelleen
+// (esim. korjausehdotus lisäsi kuskin päivään).
+export default function KuskitPelissa({ paiva, onReoptimoi, laskee, voiMuokata = true, paivitys = 0 }) {
   const [rivit, setRivit] = useState([]);
   const [nimet, setNimet] = useState({});
   const [virhe, setVirhe] = useState(null);
@@ -31,7 +33,7 @@ export default function KuskitPelissa({ paiva, onReoptimoi, laskee, voiMuokata =
     return () => {
       peruttu = true;
     };
-  }, [paiva]);
+  }, [paiva, paivitys]);
 
   const vaihda = async (rivi) => {
     const tarjolla = !rivi.tarjolla;

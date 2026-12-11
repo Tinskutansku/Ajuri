@@ -1,4 +1,5 @@
 import { C, Kortti, Badge, riviTyyli, vihje, tPaiva, hhmm, SOPIMUS_NIMI } from "./ui.jsx";
+import Korjausehdotukset from "./Korjausehdotukset.jsx";
 
 const YLITYO_RAJA_MIN = 8 * 60;
 
@@ -97,7 +98,7 @@ function KuskinKortti({ kuski, nro, MIN, W, t }) {
   );
 }
 
-function Sijoittamattomat({ sijoittamatta }) {
+function Sijoittamattomat({ sijoittamatta, versioId, onKaytaEhdotus, laskee }) {
   if (!sijoittamatta.length) return null;
   return (
     <div
@@ -119,6 +120,7 @@ function Sijoittamattomat({ sijoittamatta }) {
           — {s.selite}
         </div>
       ))}
+      {onKaytaEhdotus && <Korjausehdotukset key={versioId} versioId={versioId} onKayta={onKaytaEhdotus} laskee={laskee} />}
     </div>
   );
 }
@@ -146,7 +148,9 @@ function Skenaariot({ skenaariot }) {
   );
 }
 
-export default function Tulos({ tulos, paiva }) {
+// onKaytaEhdotus puuttuu, kun käyttäjä ei saa muokata (KUSKI): silloin
+// korjausehdotusnappia ei näytetä.
+export default function Tulos({ tulos, paiva, onKaytaEhdotus, laskee = false }) {
   // Yövuoro: puolenyön jälkeiset ajat aikajanalla illan jälkeen.
   const t = (s) => tPaiva(s, paiva?.vuorokausi_vaihtuu);
   const kaikkiAjat = tulos.kuskit.flatMap((k) => k.keikat.flatMap((kk) => [t(kk.nouto_klo), t(kk.jatto_klo)]));
@@ -181,7 +185,12 @@ export default function Tulos({ tulos, paiva }) {
         )}
       </div>
 
-      <Sijoittamattomat sijoittamatta={tulos.sijoittamatta} />
+      <Sijoittamattomat
+        sijoittamatta={tulos.sijoittamatta}
+        versioId={tulos.versio_id}
+        onKaytaEhdotus={onKaytaEhdotus}
+        laskee={laskee}
+      />
 
       {tulos.kuskit.map((k, i) => (
         <KuskinKortti key={k.paiva_kuski_id} kuski={k} nro={i + 1} MIN={MIN} W={W} t={t} />
