@@ -29,7 +29,11 @@ from app.models import (
 )
 from app.omistus import hae_paiva, rajaa_kuskin_versiot
 from app.rajoitukset import kayttajan_avain, limiter, raja_optimointi
-from app.response_filter import OPTIMOINTIVASTAUS_KUSKILTA_PIILOTETTAVAT, json_vastaus
+from app.response_filter import (
+    OPTIMOINNINTILA_KUSKILTA_PIILOTETTAVAT,
+    OPTIMOINTIVASTAUS_KUSKILTA_PIILOTETTAVAT,
+    json_vastaus,
+)
 from app.rooli import kirjautunut_kayttaja, nykyinen_rooli
 from app.schemas import (
     KeikkaVastaus,
@@ -53,6 +57,7 @@ from app.services.optimoija import (
     vertaile_skenaarioita,
 )
 from app.services.router_client import RouterClient, get_router_client
+from app.services.syote_tiivisteet import laske_tiivisteet, versioiden_vanhentuneisuus
 from app.services.vuorokausi import (
     YOPAIVAN_NOUTO_VIIMEISTAAN_MIN,
     ikkuna_min,
@@ -213,11 +218,30 @@ async def optimoinnin_tila(
         kayttaja,
     )
     viimeisin_versio_id = (await db.execute(stmt)).scalar_one_or_none()
-    return OptimoinninTila(
+
+    # S2: onko päivän uusin julkaistu versio vanhentunut. KUSKI ei näe
+    # tietoa (Tanjan päätös #58), joten sille sitä ei edes lasketa.
+    vanhentuneisuus = None
+    if kayttaja.rooli != KayttajaRooli.KUSKI:
+        julkaistu = (
+            await db.execute(
+                select(AjolistaVersio)
+                .where(AjolistaVersio.paiva_id == paiva_id, AjolistaVersio.julkaistu.is_(True))
+                .order_by(AjolistaVersio.versio_nro.desc())
+                .limit(1)
+            )
+        ).scalars().first()
+        if julkaistu is not None:
+            vanhentuneisuus = (await versioiden_vanhentuneisuus(db, [julkaistu]))[julkaistu.id]
+
+    tila = OptimoinninTila(
         paiva_id=paiva_id,
         kaynnissa=paivan_lukko(paiva_id).locked(),
         viimeisin_versio_id=viimeisin_versio_id,
+        vanhentunut=vanhentuneisuus.vanhentunut if vanhentuneisuus else False,
+        vanhentunut_syyt=vanhentuneisuus.syyt if vanhentuneisuus else [],
     )
+    return json_vastaus(tila, kayttaja.rooli, OPTIMOINNINTILA_KUSKILTA_PIILOTETTAVAT)
 
 
 @router.post("/paivat/{paiva_id}/optimoi", response_model=OptimointiVastaus)
@@ -266,6 +290,10 @@ async def _optimoi_paiva(
 
     def _time_to_min(klo: time | None) -> int | None:
         return paivan_minuutit(klo, vaihto)
+
+    # S2: syötteiden tiivisteet ennen laskentaa, jotta laskennan aikana
+    # tehty muutos näkyy heti vanhentuneena eikä huku uuteen versioon.
+    syote_tiivisteet = await laske_tiivisteet(db, paiva)
 
     kuski_rivit = await hae_tarjolla_olevat_kuskit(db, paiva_id)
     kaikki_tehtavat = await hae_aktiiviset_tehtavat(db, paiva_id)
@@ -521,6 +549,7 @@ async def _optimoi_paiva(
         versio_nro=versio_nro,
         kokonaiskustannus_eur=round(sum(y.lisakustannus_eur for y in yhteenveto), 2),
         julkaistu=False,
+        syote_tiivisteet=syote_tiivisteet,
     )
     db.add(uusi_versio)
     await db.flush()

@@ -491,6 +491,9 @@ async def _tyhjenna_vapaat_tekstit(db: AsyncSession, tuotanto_id: int, yv: Yhtee
     ).scalars().all()
     for v in versiot:
         yv.vapaat_tekstit += _aseta(v, "kommentti", None)
+        # S2: tiivisteet lasketaan mm. koordinaateista, joten ne voisi
+        # arvata osoitelistaa vasten. Ei lasketa vapaisiin teksteihin.
+        v.syote_tiivisteet = None
     tehtavat = (
         await db.execute(select(Tehtava).where(Tehtava.paiva_id.in_(paiva_idt)))
     ).scalars().all()

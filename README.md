@@ -231,7 +231,8 @@ Frontin välilehdet kulkevat työn järjestyksessä:
 - **Optimointi** — optimoi päivä ja katso tulos per kuski aikajanoineen,
   kustannuksineen, sijoittamattomien syineen ja skenaariovertailuineen.
   Lisäksi julkaisu värikoodilla, A4-tulostusversio ilman kustannuksia,
-  versiodiffi ("Näyttelijä 2: nouto 7.40 → 8.10") ja "kuski pois pelistä"
+  versiodiffi ("Näyttelijä 2: nouto 7.40 → 8.10"), keltainen varoitus kun
+  päivän tehtäviä tai kuskeja on muutettu julkaisun jälkeen, ja "kuski pois pelistä"
   -hätänappi, joka optimoi loppupäivän uudelleen kuitatut keikat
   lukittuina. Päivän viimeisin ajolista näkyy heti, ja kesken oleva
   laskenta jatkuu, vaikka sivun päivittäisi.

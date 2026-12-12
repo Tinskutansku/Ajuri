@@ -14,8 +14,24 @@ from app.response_filter import (
 )
 from app.rooli import kirjautunut_kayttaja, nykyinen_rooli
 from app.schemas import AjolistaVersioRead, DiffKeikka, DiffKuski, VersioDiff
+from app.services.syote_tiivisteet import versioiden_vanhentuneisuus
 
 router = APIRouter(prefix="/versiot", tags=["versiot"])
+
+
+async def _versiot_luettavina(
+    db: AsyncSession, versiot: list[AjolistaVersio], kayttaja: Kayttaja
+) -> list[AjolistaVersioRead]:
+    """AjolistaVersioRead + vanhentuneisuus (S2). KUSKIlle vanhentuneisuutta
+    ei lasketa, koska se piilotetaan joka tapauksessa."""
+    luettavat = [AjolistaVersioRead.model_validate(v) for v in versiot]
+    if kayttaja.rooli == KayttajaRooli.KUSKI:
+        return luettavat
+    tilat = await versioiden_vanhentuneisuus(db, list(versiot))
+    for r in luettavat:
+        r.vanhentunut = tilat[r.id].vanhentunut
+        r.vanhentunut_syyt = tilat[r.id].syyt
+    return luettavat
 
 # Call sheet -käytännön mukainen väriketju (docs/tuotekartta.md, vaihe B2).
 # Kun neljä loppuu kesken, kierretään numeroituna: "2. WHITE", "2. BLUE"...
@@ -59,9 +75,8 @@ async def julkaise_versio(
 
     await db.commit()
     await db.refresh(versio)
-    return json_vastaus(
-        AjolistaVersioRead.model_validate(versio), rooli, AJOLISTAVERSIO_KUSKILTA_PIILOTETTAVAT
-    )
+    (luettava,) = await _versiot_luettavina(db, [versio], kayttaja)
+    return json_vastaus(luettava, rooli, AJOLISTAVERSIO_KUSKILTA_PIILOTETTAVAT)
 
 
 @router.get("", response_model=list[AjolistaVersioRead])
@@ -83,7 +98,7 @@ async def listaa_versiot(
     stmt = rajaa_kuskin_versiot(stmt, kayttaja)
     tulos = (await db.execute(stmt)).scalars().all()
     return json_vastaus(
-        [AjolistaVersioRead.model_validate(v) for v in tulos], rooli, AJOLISTAVERSIO_KUSKILTA_PIILOTETTAVAT
+        await _versiot_luettavina(db, list(tulos), kayttaja), rooli, AJOLISTAVERSIO_KUSKILTA_PIILOTETTAVAT
     )
 
 
@@ -95,9 +110,8 @@ async def hae_versio(
     rooli: KayttajaRooli = Depends(nykyinen_rooli),
 ):
     versio = await hae_oma_versio(db, versio_id, kayttaja)
-    return json_vastaus(
-        AjolistaVersioRead.model_validate(versio), rooli, AJOLISTAVERSIO_KUSKILTA_PIILOTETTAVAT
-    )
+    (luettava,) = await _versiot_luettavina(db, [versio], kayttaja)
+    return json_vastaus(luettava, rooli, AJOLISTAVERSIO_KUSKILTA_PIILOTETTAVAT)
 
 
 async def _versio_keikkoineen(db: AsyncSession, versio_id: int) -> AjolistaVersio:

@@ -17,7 +17,7 @@ from __future__ import annotations
 import enum
 from datetime import date, datetime, time
 from sqlalchemy import (
-    ForeignKey, String, Text, Enum, UniqueConstraint, func,
+    JSON, ForeignKey, String, Text, Enum, UniqueConstraint, func,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
@@ -288,6 +288,10 @@ class AjolistaVersio(Base):
     julkaistu: Mapped[bool] = mapped_column(default=False)         # jaettu kuskeille
     tunniste: Mapped[str | None] = mapped_column(String(20))       # call sheet -väri: WHITE, BLUE...
     kommentti: Mapped[str | None] = mapped_column(Text)            # "Näyttelijä X sairastui, v2"
+    # S2: optimointisyötteiden tiivisteet ({"tehtavat": {id: hash}, ...}),
+    # joilla tunnistetaan julkaistun version vanhentuminen. NULL = versio
+    # on luotu ennen S2:ta. Ks. app/services/syote_tiivisteet.py.
+    syote_tiivisteet: Mapped[dict | None] = mapped_column(JSON)
 
     paiva: Mapped["Kuvauspaiva"] = relationship(back_populates="versiot")
     keikat: Mapped[list["Keikka"]] = relationship(back_populates="versio")

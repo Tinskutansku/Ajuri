@@ -12,7 +12,13 @@ async def test_tila_ei_kaynnissa_eika_versioita(client, db_session):
     _, paiva_id = await _seed(db_session)
     vastaus = await client.get(f"/paivat/{paiva_id}/optimointi")
     assert vastaus.status_code == 200
-    assert vastaus.json() == {"paiva_id": paiva_id, "kaynnissa": False, "viimeisin_versio_id": None}
+    assert vastaus.json() == {
+        "paiva_id": paiva_id,
+        "kaynnissa": False,
+        "viimeisin_versio_id": None,
+        "vanhentunut": False,
+        "vanhentunut_syyt": [],
+    }
 
 
 async def test_tila_kaynnissa_kun_lukko_kiinni(client, db_session):

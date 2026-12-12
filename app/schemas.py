@@ -355,6 +355,10 @@ class AjolistaVersioRead(BaseModel):
     julkaistu: bool
     tunniste: str | None
     kommentti: str | None
+    # S2: onko päivän dataa muutettu tämän version laskennan jälkeen.
+    # Piilotetaan KUSKIlta (app/response_filter.py).
+    vanhentunut: bool = False
+    vanhentunut_syyt: list[str] = []
 
 
 class KeikkaRead(BaseModel):
@@ -482,13 +486,18 @@ class Skenaario(BaseModel):
 
 
 class OptimoinninTila(BaseModel):
-    """GET /paivat/{id}/optimointi: onko päivän optimointi kesken ja mikä on
-    päivän viimeisin tallennettu ajolistaversio. Ei kustannuksia, joten
-    roolisuodatusta ei tarvita."""
+    """GET /paivat/{id}/optimointi: onko päivän optimointi kesken, mikä on
+    päivän viimeisin tallennettu ajolistaversio ja onko uusin julkaistu
+    versio vanhentunut (S2). Vanhentuneisuus piilotetaan KUSKIlta
+    (app/response_filter.py)."""
 
     paiva_id: int
     kaynnissa: bool
     viimeisin_versio_id: int | None
+    # S2: päivän dataa on muutettu uusimman julkaistun version jälkeen
+    # tavalla, joka voi muuttaa ajolistaa. False, jos julkaistua ei ole.
+    vanhentunut: bool = False
+    vanhentunut_syyt: list[str] = []
 
 
 class OptimointiVastaus(BaseModel):

@@ -13,7 +13,10 @@ from app.models import Kayttaja, KayttajaRooli
 
 HENKILO_KUSKILTA_PIILOTETTAVAT = {"nouto_bufferi_min", "max_etuajassa_min"}
 KUSKI_KUSKILTA_PIILOTETTAVAT = {"pickup_bufferi_min", "tuntihinta_eur"}
-AJOLISTAVERSIO_KUSKILTA_PIILOTETTAVAT = {"kokonaiskustannus_eur"}
+# S2 (Tanjan päätös #58): vanhentuneisuus näkyy vain TUOTANTO- ja KOORDI-roolille.
+VANHENTUNUT_KUSKILTA_PIILOTETTAVAT = {"vanhentunut", "vanhentunut_syyt"}
+AJOLISTAVERSIO_KUSKILTA_PIILOTETTAVAT = {"kokonaiskustannus_eur"} | VANHENTUNUT_KUSKILTA_PIILOTETTAVAT
+OPTIMOINNINTILA_KUSKILTA_PIILOTETTAVAT = VANHENTUNUT_KUSKILTA_PIILOTETTAVAT
 VERSIODIFF_KUSKILTA_PIILOTETTAVAT = {
     "kokonaiskustannus_a_eur",
     "kokonaiskustannus_b_eur",
