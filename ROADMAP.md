@@ -428,7 +428,7 @@ olemassa olevaa optimoijaa, **ei muuta optimoijan mallia**.
 - **Valmis kun:** testit synteettisellä päivällä (ehdotus löytyy, ehdokasta
   ei ole, auto puuttuu, kaikki jo sijoitettu → tyhjä lista)
 
-### R2 `[PR #57]` Frontend: ehdotukset tulosnäkymään
+### R2 `[x]` Frontend: ehdotukset tulosnäkymään
 - Sijoittamattomien listan alle "Etsi korjausehdotukset" → kortit
   ("Ota Kalle käyttöön: sijoittaa 2/2, +88 €")
 - "Käytä" lisää kuskin päivään (tai `tarjolla=true`) ja käynnistää
@@ -440,7 +440,7 @@ olemassa olevaa optimoijaa, **ei muuta optimoijan mallia**.
 Nyt varoitus tulee vain tehtävien generoinnista. Sama pätee, kun tehtäviä,
 kuskeja tai henkilöitä muutetaan käsin julkaisun jälkeen.
 
-### S1 `[ ]` Ratkaisuehdotus (issue)
+### S1 `[x]` Ratkaisuehdotus (issue #58)
 - Todennäköisesti vaatii aikaleiman (esim. `kuvauspaiva.data_muuttunut_klo`
   tai `paivitetty`-kentät tauluihin), eli skeemamuutoksen. Avaa
   `needs-decision`-issue: mitkä muutokset lasketaan, mihin aikaleima
@@ -449,7 +449,21 @@ kuskeja tai henkilöitä muutetaan käsin julkaisun jälkeen.
 - **Valmis kun:** issue auki, ei koodia
 
 ### S2 `[ ]` Toteutus päätöksen mukaan
-- Tee vasta, kun S1:een on vastattu. Muuten ohita.
+- **Päätetty (Tanja 12.12., issue #58, vaihtoehto C):** uusi sarake
+  `ajolista_versio.syote_tiivisteet` (JSON, NULL) ja sen migraatio.
+  Optimointi tallentaa jokaisesta optimoijalle annetusta tehtävästä ja
+  kuskista tiivisteen niistä kentistä, joita optimoija käyttää
+  (`TehtavaRow`, `KuskiRow`). Lukuhetkellä samat tiivisteet lasketaan
+  nykyisestä datasta samalla funktiolla ja verrataan päivän uusimpaan
+  julkaistuun versioon (ei julkaistua → `vanhentunut=false`). Versioille,
+  joilla sarake on tyhjä, ei varoitusta.
+- Lasketaan vain optimointiin vaikuttavat muutokset (issue #58 kohta 1).
+  Ei lasketa huomioita, puhelinnumeroita, nimiä, toteutuneita aikoja eikä
+  kuittauksia.
+- **Esihyväksytty:** skeemamuutos ja migraatio yllä; `vanhentunut` ja
+  syyt piilotetaan KUSKI-roolilta (`app/response_filter.py`).
+- Anonymisointi (P2) tyhjentää `syote_tiivisteet` 90 päivän kohdalla
+  samalla kun versioiden kommentit.
 - Versio- ja optimoinnin tilavastaukseen kenttä `vanhentunut` +
   syy. Frontissa keltainen palkki "Julkaistun ajolistan jälkeen on
   muutettu: …, optimoi uudelleen". Kuski ei näe palkkia.
@@ -460,7 +474,7 @@ kuskeja tai henkilöitä muutetaan käsin julkaisun jälkeen.
 Sijoittamaton keikka → "merkitse taksille", näkyy ajolistassa
 TAKSI-rivinä kustannusarvion kanssa.
 
-### T1 `[ ]` Ratkaisuehdotus (issue)
+### T1 `[x]` Ratkaisuehdotus (issue #59)
 - Vaatii tiedon siitä, että tehtävä hoidetaan taksilla, ja
   hinta-arvion parametrit (aloitusmaksu, €/km, €/min tuotannon
   asetuksissa). Avaa `needs-decision`-issue ehdotetulla skeemalla:
@@ -470,7 +484,17 @@ TAKSI-rivinä kustannusarvion kanssa.
 - **Valmis kun:** issue auki, ei koodia
 
 ### T2 `[ ]` Backend päätöksen mukaan
-- Tee vasta, kun T1:een on vastattu. Muuten ohita.
+- **Päätetty (Tanja 12.12., issue #59, vaihtoehto A):** `tehtava.taksilla`
+  (bool, oletus false) ja uusi taulu `taksikeikka` (versio_id, tehtava_id,
+  matka_km, kesto_min, arvio_eur) + migraatio. Tuotannon asetuksiin
+  `taksi_aloitus_eur`, `taksi_eur_km`, `taksi_eur_min` (NULL = ei arviota).
+  Taksilla merkitty tehtävä jää pois optimoinnista, kunnes merkintä
+  perutaan; optimoijan malliin ei kosketa. Seed asettaa demolle
+  esimerkkihinnat.
+- **Esihyväksytty:** yllä oleva skeemamuutos ja migraatio; TAKSI-rivit
+  näkyvät myös KUSKI-roolille, mutta ilman hinta-arviota (kustannukset
+  piilotetaan kuskilta kuten nyt).
+- Taksimerkinnän muutos vanhentaa julkaistun ajolistan (S2).
 - Hinta-arvio OSRM-matkan pituudesta ja kestosta (olemassa oleva
   `RouterClient` ja välimuisti, ei uusia ulkoisia palveluita). Taksit
   mukaan version kokonaiskustannukseen omana rivinään.
