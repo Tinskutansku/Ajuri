@@ -109,6 +109,7 @@ Merkinnät:
 |---|---|---|---|
 | `ajolista_versio` | `luoja_id` | L | Kuka optimoi |
 | | `kommentti` | V | Esimerkkiteksti koodissa on "Näyttelijä X sairastui, v2", eli **terveystieto** on mahdollinen. |
+| | `syote_tiivisteet` | S | S2: optimointisyötteiden tiivisteet (sha256, 16 merkkiä) vanhentuneen ajolistan tunnistukseen. Ei selväkielisiä osoitteita, mutta koordinaateista laskettu tiiviste on arvattavissa osoitelistaa vasten. |
 | `keikka` | `tehtava_id`, `paiva_kuski_id` | L | Kenet kuski hakee ja milloin |
 | | `kyydissa_klo`, `perilla_klo`, `tila` | HT* | Kuskin kuittaukset. Kertovat, missä kuski ja kyytiläinen olivat milloinkin. |
 
@@ -247,7 +248,7 @@ yhteystiedot.
 | Tilanne | Mitä tyhjennetään (`NULL`) |
 |---|---|
 | Henkilö pyynnöstä | henkilön omien tehtävien `huomiot` ja hänen `paiva_henkilo.huomiot` (yllä) |
-| Tuotannon 90 pv täynnä | kaikkien tuotannon päivien `kuvauspaiva.huomiot`, kaikkien versioiden `ajolista_versio.kommentti` ja kaikkien tehtävien `tehtava.huomiot` |
+| Tuotannon 90 pv täynnä | kaikkien tuotannon päivien `kuvauspaiva.huomiot`, kaikkien versioiden `ajolista_versio.kommentti` ja `ajolista_versio.syote_tiivisteet` sekä kaikkien tehtävien `tehtava.huomiot` |
 
 Ajoneuvojen ja lokaatioiden tekstit (`ajoneuvo.huomiot`,
 `lokaatio.ajo_ohjeet`) jäävät, koska ne kuvaavat autoa tai paikkaa eivätkä

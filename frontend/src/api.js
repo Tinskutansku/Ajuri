@@ -266,8 +266,10 @@ export function haeKeikat(versioId) {
 export function asetaKeikanTila(keikkaId, tila) {
   return pyyda(`/keikat/${keikkaId}/tila`, json("POST", { tila }));
 }
-// Vastaus: { paiva_id, kaynnissa, viimeisin_versio_id }. Kevyt, kysellään
-// muutaman sekunnin välein, kun laskenta on kesken.
+// Vastaus: { paiva_id, kaynnissa, viimeisin_versio_id, vanhentunut,
+// vanhentunut_syyt }. Kevyt, kysellään muutaman sekunnin välein, kun
+// laskenta on kesken. vanhentunut (S2): päivän dataa on muutettu uusimman
+// julkaistun ajolistan jälkeen. KUSKI ei saa vanhentunut-kenttiä.
 export function haeOptimoinninTila(paivaId) {
   return pyyda(`/paivat/${paivaId}/optimointi`);
 }

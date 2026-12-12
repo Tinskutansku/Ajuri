@@ -13,6 +13,7 @@ import Tulos from "./Tulos.jsx";
 import Tulostus from "./Tulostus.jsx";
 import KuskitPelissa from "./KuskitPelissa.jsx";
 import Versiodiff from "./Versiodiff.jsx";
+import VanhentunutPalkki from "./VanhentunutPalkki.jsx";
 
 export default function Optimointi({ voiMuokata = true }) {
   const [paivat, setPaivat] = useState([]);
@@ -31,6 +32,8 @@ export default function Optimointi({ voiMuokata = true }) {
   // Kasvatetaan, kun päivän kuskit muuttuvat muualla kuin KuskitPelissa-
   // kortissa (korjausehdotuksen käyttö), jotta kortti hakee rivit uudelleen.
   const [kuskitMuuttui, setKuskitMuuttui] = useState(0);
+  // S2: julkaistu ajolista vanhentunut ({ vanhentunut, vanhentunut_syyt }).
+  const [vanhentuneisuus, setVanhentuneisuus] = useState(null);
   const tulosVersioRef = useRef(null);
   useEffect(() => {
     tulosVersioRef.current = tulos?.versio_id ?? null;
@@ -65,6 +68,7 @@ export default function Optimointi({ voiMuokata = true }) {
           return;
         }
         setTaustalla(false);
+        setVanhentuneisuus(tila);
         if (tila.viimeisin_versio_id && tila.viimeisin_versio_id !== tulosVersioRef.current) {
           const data = await haeTallennettuAjolista(valittuPaiva, tila.viimeisin_versio_id);
           if (!peruttu) setTulos(data);
@@ -83,8 +87,24 @@ export default function Optimointi({ voiMuokata = true }) {
     };
   }, [valittuPaiva, tarkistus]);
 
+  // Uuden tuloksen jälkeen tarkistetaan vanhentuneisuus uudelleen (esim.
+  // korjausehdotuksen "Käytä" muutti päivän kuskeja ennen optimointia).
+  const tulosVersioId = tulos?.versio_id;
+  useEffect(() => {
+    if (!valittuPaiva || !tulosVersioId) return;
+    let peruttu = false;
+    haeOptimoinninTila(valittuPaiva.id)
+      .then((tila) => !peruttu && setVanhentuneisuus(tila))
+      // Palkki on lisätieto: virhe ei saa estää ajolistan näyttämistä.
+      .catch(() => {});
+    return () => {
+      peruttu = true;
+    };
+  }, [valittuPaiva, tulosVersioId]);
+
   const valitsePaiva = (id) => {
     setValittuId(id);
+    setVanhentuneisuus(null);
     setTulos(null);
     setVirhe(null);
     setTaustalla(false);
@@ -202,6 +222,13 @@ export default function Optimointi({ voiMuokata = true }) {
           </div>
         )}
       </Kortti>
+
+      {voiMuokata && !kiireinen && vanhentuneisuus?.vanhentunut && (
+        <VanhentunutPalkki
+          syyt={vanhentuneisuus.vanhentunut_syyt ?? []}
+          onOptimoi={() => optimoi()}
+        />
+      )}
 
       <KuskitPelissa
         paiva={valittuPaiva}
