@@ -428,7 +428,7 @@ olemassa olevaa optimoijaa, **ei muuta optimoijan mallia**.
 - **Valmis kun:** testit synteettisellä päivällä (ehdotus löytyy, ehdokasta
   ei ole, auto puuttuu, kaikki jo sijoitettu → tyhjä lista)
 
-### R2 `[PR #57]` Frontend: ehdotukset tulosnäkymään
+### R2 `[x]` Frontend: ehdotukset tulosnäkymään
 - Sijoittamattomien listan alle "Etsi korjausehdotukset" → kortit
   ("Ota Kalle käyttöön: sijoittaa 2/2, +88 €")
 - "Käytä" lisää kuskin päivään (tai `tarjolla=true`) ja käynnistää
@@ -440,7 +440,7 @@ olemassa olevaa optimoijaa, **ei muuta optimoijan mallia**.
 Nyt varoitus tulee vain tehtävien generoinnista. Sama pätee, kun tehtäviä,
 kuskeja tai henkilöitä muutetaan käsin julkaisun jälkeen.
 
-### S1 `[ ]` Ratkaisuehdotus (issue)
+### S1 `[odottaa päätöstä #58]` Ratkaisuehdotus (issue)
 - Todennäköisesti vaatii aikaleiman (esim. `kuvauspaiva.data_muuttunut_klo`
   tai `paivitetty`-kentät tauluihin), eli skeemamuutoksen. Avaa
   `needs-decision`-issue: mitkä muutokset lasketaan, mihin aikaleima
@@ -460,7 +460,7 @@ kuskeja tai henkilöitä muutetaan käsin julkaisun jälkeen.
 Sijoittamaton keikka → "merkitse taksille", näkyy ajolistassa
 TAKSI-rivinä kustannusarvion kanssa.
 
-### T1 `[ ]` Ratkaisuehdotus (issue)
+### T1 `[odottaa päätöstä #59]` Ratkaisuehdotus (issue)
 - Vaatii tiedon siitä, että tehtävä hoidetaan taksilla, ja
   hinta-arvion parametrit (aloitusmaksu, €/km, €/min tuotannon
   asetuksissa). Avaa `needs-decision`-issue ehdotetulla skeemalla:
