@@ -26,10 +26,14 @@ VERSIODIFF_KUSKILTA_PIILOTETTAVAT = {
 # Oma rivi näkyy kokonaan (KUSKI_KUSKILTA_PIILOTETTAVAT pois lukien).
 MUU_KUSKI_KUSKILLE_NAKYVAT = {"id", "nimi"}
 KEIKKA_KUSKILTA_PIILOTETTAVAT: set[str] = set()  # ei vielä mitään, mutta sama putki
+# T2 (Tanjan päätös #59): TAKSI-rivit näkyvät kuskille ilman hinta-arviota.
+TAKSIKEIKKA_KUSKILTA_PIILOTETTAVAT = {"arvio_eur"}
 OPTIMOINTIVASTAUS_KUSKILTA_PIILOTETTAVAT = {
     "kokonaiskustannus_eur": True,
     "kuskit": {"__all__": {"lisakustannus_eur"}},
     "skenaariot": True,
+    "taksit": {"__all__": TAKSIKEIKKA_KUSKILTA_PIILOTETTAVAT},
+    "taksit_eur": True,
 }
 
 

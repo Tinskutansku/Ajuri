@@ -58,6 +58,7 @@ from app.services.laskenta import aja_prosessissa, paivan_lukko
 from app.services.matka_cache import hae_ajoajat, pyorista_piste
 from app.services.optimoija import KuskiRow, OptimointiParametrit
 from app.services.router_client import RouterClient, get_router_client
+from app.services.taksi import taksien_summa
 from app.services.vuorokausi import YOPAIVAN_NOUTO_VIIMEISTAAN_MIN, paivan_minuutit
 
 # Yhden ehdokkaan ratkaisun aikaraja. OR-Tools käyttää aikarajan aina
@@ -244,7 +245,12 @@ async def _korjausehdotukset(
     kustannus_nyt = kustannus_nyt or 0.0
 
     kuski_rivit = await hae_tarjolla_olevat_kuskit(db, paiva_id)
-    kaikki_tehtavat = await hae_aktiiviset_tehtavat(db, paiva_id)
+    # T2: taksilla merkityt eivät ole sijoittamattomia eivätkä optimoinnissa,
+    # ja version kustannuksesta vähennetään taksit, jotta lisäkustannus
+    # verrataan pelkkiin kuskeihin kuten optimoijan ratkaisussa.
+    kaikki_tehtavat = [t for t in await hae_aktiiviset_tehtavat(db, paiva_id) if not t.taksilla]
+    taksit_eur = await taksien_summa(db, versio_id)
+    kuskit_nyt_eur = round(kustannus_nyt - taksit_eur, 2)
     tehtava_by_id = {t.id: t for t in kaikki_tehtavat}
 
     # "Nyt sijoittamatta" = päivän aktiiviset tehtävät, joilla ei ole
@@ -295,7 +301,7 @@ async def _korjausehdotukset(
         ajoaika,
         parametrit,
         sijoittamatta_nyt,
-        kustannus_nyt,
+        kuskit_nyt_eur,
         KORJAUS_AIKARAJA_S,
     )
 
@@ -318,7 +324,7 @@ async def _korjausehdotukset(
                     for tid in e.sijoitetut_tehtava_idt
                 ],
                 lisakustannus_eur=e.lisakustannus_eur,
-                kokonaiskustannus_eur=e.kokonaiskustannus_eur,
+                kokonaiskustannus_eur=round(e.kokonaiskustannus_eur + taksit_eur, 2),
             )
             for e in ehdotukset
         ],

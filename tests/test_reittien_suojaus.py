@@ -312,6 +312,7 @@ def _vieraat_pyynnot(v: dict[str, int], oma: int) -> list[tuple[str, str, dict |
         ("POST", f"/versiot/{v['versio']}/julkaise", None),
         ("POST", f"/versiot/{v['versio']}/korjausehdotukset", None),
         ("GET", f"/versiot/{v['versio']}/diff/{v['versio']}", None),
+        ("GET", f"/versiot/{v['versio']}/taksikeikat", None),
         ("GET", f"/keikat?versio_id={v['versio']}", None),
         ("PATCH", f"/keikat/{v['keikka']}/kuittaa", None),
     ]

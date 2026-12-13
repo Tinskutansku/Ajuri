@@ -104,6 +104,9 @@ const payload = (l) => ({
   aktiivinen: l.aktiivinen,
   lukittu_kuski_id: l.lukittu_kuski_id === "" ? null : Number(l.lukittu_kuski_id),
   yksin: l.yksin,
+  // T2: taksimerkintä säilyy muokkauksessa. Merkintä tehdään T3:n
+  // "Taksille"-napista; PUT korvaa kaikki kentät, joten se pitää lähettää.
+  taksilla: Boolean(l.taksilla),
   huomiot: l.huomiot.trim() || null,
 });
 

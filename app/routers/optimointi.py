@@ -43,6 +43,7 @@ from app.schemas import (
     OptimointiVastaus,
     Sijoittamaton,
     Skenaario,
+    TaksikeikkaRead,
 )
 from app.services.laskenta import aja_prosessissa, paivan_lukko
 from app.services.matka_cache import hae_ajoajat, pyorista_piste
@@ -58,6 +59,7 @@ from app.services.optimoija import (
 )
 from app.services.router_client import RouterClient, get_router_client
 from app.services.syote_tiivisteet import laske_tiivisteet, versioiden_vanhentuneisuus
+from app.services.taksi import arvioi_taksikeikat
 from app.services.vuorokausi import (
     YOPAIVAN_NOUTO_VIIMEISTAAN_MIN,
     ikkuna_min,
@@ -396,7 +398,12 @@ async def _optimoi_paiva(
                 jatto_min,
             )
 
-    ratkaistavat_tehtavat = [t for t in kaikki_tehtavat if t.id not in lukitut_map]
+    # T2: taksilla merkitty tehtävä jää pois optimoinnista ja saa TAKSI-
+    # rivin. Lukittu keikka (kuitattu, käynnissä tai mennyt) pysyy keikkana.
+    taksi_tehtavat = [t for t in kaikki_tehtavat if t.taksilla and t.id not in lukitut_map]
+    ratkaistavat_tehtavat = [
+        t for t in kaikki_tehtavat if t.id not in lukitut_map and not t.taksilla
+    ]
 
     def _aikaisin_lahto(pk: PaivaKuski) -> tuple[int | None, int | None]:
         """(aloitus_aika_min, vuoro_aikaisintaan) optimoijalle.
@@ -468,6 +475,8 @@ async def _optimoi_paiva(
         pisteet.append(teht.mista)
         pisteet.append(teht.mihin)
     ajoaika = await hae_ajoajat(db, pisteet, router_client)
+    taksi_rivit = await arvioi_taksikeikat(db, taksi_tehtavat, tuotanto, router_client)
+    taksit_eur = round(sum(r.arvio_eur or 0.0 for r in taksi_rivit), 2)
 
     parametrit = OptimointiParametrit(
         aikaraja_s=pyynto.aikaraja_s,
@@ -547,7 +556,8 @@ async def _optimoi_paiva(
     uusi_versio = AjolistaVersio(
         paiva_id=paiva_id,
         versio_nro=versio_nro,
-        kokonaiskustannus_eur=round(sum(y.lisakustannus_eur for y in yhteenveto), 2),
+        # Kuskit + taksit (T2: taksit omana rivinään vastauksen taksit_eur).
+        kokonaiskustannus_eur=round(sum(y.lisakustannus_eur for y in yhteenveto) + taksit_eur, 2),
         julkaistu=False,
         syote_tiivisteet=syote_tiivisteet,
     )
@@ -569,8 +579,11 @@ async def _optimoi_paiva(
                 )
             )
     db.add_all(keikka_rivit)
+    for rivi in taksi_rivit:
+        rivi.versio_id = uusi_versio.id
+    db.add_all(taksi_rivit)
     await db.commit()
-    for rivi in keikka_rivit:
+    for rivi in keikka_rivit + taksi_rivit:
         await db.refresh(rivi)
     keikka_id_by_tehtava = {rivi.tehtava_id: rivi.id for rivi in keikka_rivit}
 
@@ -617,5 +630,18 @@ async def _optimoi_paiva(
         kuskit=kuskien_ajolistat,
         sijoittamatta=sijoittamatta_vastaus,
         skenaariot=skenaariot_vastaus,
+        taksit=[
+            TaksikeikkaRead(
+                id=r.id,
+                versio_id=r.versio_id,
+                tehtava_id=r.tehtava_id,
+                nimi=tehtava_by_id[r.tehtava_id].nimi,
+                matka_km=r.matka_km,
+                kesto_min=r.kesto_min,
+                arvio_eur=r.arvio_eur,
+            )
+            for r in taksi_rivit
+        ],
+        taksit_eur=taksit_eur,
     )
     return json_vastaus(vastaus, rooli, OPTIMOINTIVASTAUS_KUSKILTA_PIILOTETTAVAT)
