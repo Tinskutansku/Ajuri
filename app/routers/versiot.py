@@ -4,16 +4,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.database import get_db
-from app.models import AjolistaVersio, Kayttaja, KayttajaRooli, Keikka, PaivaKuski
+from app.models import AjolistaVersio, Kayttaja, KayttajaRooli, Keikka, PaivaKuski, Taksikeikka
 from app.omistus import hae_paiva, on_kuski, rajaa_kuskin_versiot, rajaa_paivan_kautta
 from app.omistus import hae_versio as hae_oma_versio
 from app.response_filter import (
     AJOLISTAVERSIO_KUSKILTA_PIILOTETTAVAT,
+    TAKSIKEIKKA_KUSKILTA_PIILOTETTAVAT,
     VERSIODIFF_KUSKILTA_PIILOTETTAVAT,
     json_vastaus,
 )
 from app.rooli import kirjautunut_kayttaja, nykyinen_rooli
-from app.schemas import AjolistaVersioRead, DiffKeikka, DiffKuski, VersioDiff
+from app.schemas import AjolistaVersioRead, DiffKeikka, DiffKuski, TaksikeikkaRead, VersioDiff
 from app.services.syote_tiivisteet import versioiden_vanhentuneisuus
 
 router = APIRouter(prefix="/versiot", tags=["versiot"])
@@ -112,6 +113,42 @@ async def hae_versio(
     versio = await hae_oma_versio(db, versio_id, kayttaja)
     (luettava,) = await _versiot_luettavina(db, [versio], kayttaja)
     return json_vastaus(luettava, rooli, AJOLISTAVERSIO_KUSKILTA_PIILOTETTAVAT)
+
+
+@router.get("/{versio_id}/taksikeikat", response_model=list[TaksikeikkaRead])
+async def listaa_taksikeikat(
+    versio_id: int,
+    db: AsyncSession = Depends(get_db),
+    kayttaja: Kayttaja = Depends(kirjautunut_kayttaja),
+    rooli: KayttajaRooli = Depends(nykyinen_rooli),
+):
+    """Version TAKSI-rivit (ROADMAP T2). Näkyvät myös KUSKIlle julkaistussa
+    versiossa, mutta ilman hinta-arviota (Tanjan päätös #59)."""
+    await hae_oma_versio(db, versio_id, kayttaja)
+    rivit = (
+        await db.execute(
+            select(Taksikeikka)
+            .where(Taksikeikka.versio_id == versio_id)
+            .options(selectinload(Taksikeikka.tehtava))
+            .order_by(Taksikeikka.id)
+        )
+    ).scalars().all()
+    return json_vastaus(
+        [
+            TaksikeikkaRead(
+                id=r.id,
+                versio_id=r.versio_id,
+                tehtava_id=r.tehtava_id,
+                nimi=r.tehtava.nimi,
+                matka_km=r.matka_km,
+                kesto_min=r.kesto_min,
+                arvio_eur=r.arvio_eur,
+            )
+            for r in rivit
+        ],
+        rooli,
+        TAKSIKEIKKA_KUSKILTA_PIILOTETTAVAT,
+    )
 
 
 async def _versio_keikkoineen(db: AsyncSession, versio_id: int) -> AjolistaVersio:

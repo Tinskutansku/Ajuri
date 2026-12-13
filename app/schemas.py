@@ -28,6 +28,7 @@ TEKSTI_MAX = 2000
 
 BUFFERI_MAX_MIN = 240         # palveluaika noudossa, enintään 4 h
 TUNTIHINTA_MAX_EUR = 1000.0
+TAKSIHINTA_MAX_EUR = 1000.0   # aloitusmaksu, €/km ja €/min (T2)
 PAIKAT_MAX = 100
 HENKILOITA_MAX = 100
 JARJESTYS_MAX = 1000
@@ -48,6 +49,11 @@ class TuotantoBase(BaseModel):
     alkaa: date | None = None
     paattyy: date | None = None
     tuntihinta_eur: float = Field(default=22.0, ge=0, le=TUNTIHINTA_MAX_EUR)
+    # T2: taksin hinta-arvio = aloitus + €/km x km + €/min x min. Kaikki
+    # None = arviota ei lasketa (app/services/taksi.py).
+    taksi_aloitus_eur: float | None = Field(default=None, ge=0, le=TAKSIHINTA_MAX_EUR)
+    taksi_eur_km: float | None = Field(default=None, ge=0, le=TAKSIHINTA_MAX_EUR)
+    taksi_eur_min: float | None = Field(default=None, ge=0, le=TAKSIHINTA_MAX_EUR)
 
 
 class TuotantoCreate(TuotantoBase):
@@ -319,6 +325,8 @@ class TehtavaBase(BaseModel):
     aktiivinen: bool = True
     lukittu_kuski_id: int | None = None
     yksin: bool = False
+    # T2: hoidetaan taksilla -> pois optimoinnista, TAKSI-rivi versioon.
+    taksilla: bool = False
     huomiot: str | None = Field(default=None, max_length=TEKSTI_MAX)
 
 
@@ -376,6 +384,23 @@ class KeikkaRead(BaseModel):
     tila: KeikkaTila
     kyydissa_klo: datetime | None
     perilla_klo: datetime | None
+
+
+class TaksikeikkaRead(BaseModel):
+    """TAKSI-rivi ajolistaversiossa (ROADMAP T2). KUSKI näkee rivit ilman
+    hinta-arviota (app/response_filter.py). Osoitteita ei ole rivillä:
+    koordi ja tuotanto saavat ne tehtävältä, ja kuskilta ne on rajattu
+    (P1b)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    versio_id: int
+    tehtava_id: int
+    nimi: str                   # tehtävän nimi
+    matka_km: float
+    kesto_min: int
+    arvio_eur: float | None     # None = tuotannolla ei taksihintoja
 
 
 class KeikanTilaPyynto(BaseModel):
@@ -503,10 +528,14 @@ class OptimoinninTila(BaseModel):
 class OptimointiVastaus(BaseModel):
     versio_id: int
     versio_nro: int
+    # Kuskit + taksit (T2). Taksien osuus myös erikseen taksit_eur-kentässä.
     kokonaiskustannus_eur: float
     kuskit: list[KuskinAjolista]
     sijoittamatta: list[Sijoittamaton]
     skenaariot: list[Skenaario] | None = None
+    # T2: taksilla merkityt tehtävät. Eivät ole optimoinnissa mukana.
+    taksit: list[TaksikeikkaRead] = []
+    taksit_eur: float = 0.0
 
 
 # ---------------------------------------------------------------------------

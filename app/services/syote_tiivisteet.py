@@ -54,18 +54,22 @@ def tehtavan_tiiviste(teht: Tehtava, vaihto, henkilo_bufferi_min: int) -> str:
     perilla = ikkuna_min(
         teht.perilla_aikaisintaan, teht.perilla_viimeistaan, vaihto, ankkuri="viimeistaan"
     )
-    return _tiiviste(
-        [
-            _piste(teht.mista_lat, teht.mista_lon),
-            _piste(teht.mihin_lat, teht.mihin_lon),
-            teht.henkiloita,
-            list(nouto),
-            list(perilla),
-            teht.lukittu_kuski_id,
-            teht.yksin,
-            henkilo_bufferi_min,
-        ]
-    )
+    arvot = [
+        _piste(teht.mista_lat, teht.mista_lon),
+        _piste(teht.mihin_lat, teht.mihin_lon),
+        teht.henkiloita,
+        list(nouto),
+        list(perilla),
+        teht.lukittu_kuski_id,
+        teht.yksin,
+        henkilo_bufferi_min,
+    ]
+    # T2: taksimerkintä vanhentaa julkaistun ajolistan (Tanjan päätös #59
+    # kohta 4). Lisätään vain merkityille, jotta ennen T2:ta tallennettujen
+    # versioiden tiivisteet pysyvät samoina eikä niistä tule turhaa varoitusta.
+    if teht.taksilla:
+        arvot.append("taksilla")
+    return _tiiviste(arvot)
 
 
 def kuskin_tiiviste(pk: PaivaKuski, tuotanto: Tuotanto, vaihto) -> str:

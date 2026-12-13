@@ -112,8 +112,9 @@ Merkinnät:
 | | `syote_tiivisteet` | S | S2: optimointisyötteiden tiivisteet (sha256, 16 merkkiä) vanhentuneen ajolistan tunnistukseen. Ei selväkielisiä osoitteita, mutta koordinaateista laskettu tiiviste on arvattavissa osoitelistaa vasten. |
 | `keikka` | `tehtava_id`, `paiva_kuski_id` | L | Kenet kuski hakee ja milloin |
 | | `kyydissa_klo`, `perilla_klo`, `tila` | HT* | Kuskin kuittaukset. Kertovat, missä kuski ja kyytiläinen olivat milloinkin. |
+| `taksikeikka` | `tehtava_id`, `matka_km`, `kesto_min`, `arvio_eur` | L | T2: TAKSI-rivi (tehtävä hoidetaan taksilla). Ei nimiä eikä osoitteita; matka ja kesto kertovat noudon etäisyyden kohteesta mutta eivät osoitetta, joten anonymisointi ei koske niitä. |
 
-Keikoissa ei ole omia nimi- tai osoitekenttiä. Ne näyttävät nimen ja
+Keikoissa ja TAKSI-riveissä ei ole omia nimi- tai osoitekenttiä. Ne näyttävät nimen ja
 osoitteen tehtävän kautta, joten tehtävän anonymisointi anonymisoi myös
 vanhat ajolistat, versiodiffin ja tulostusversion.
 

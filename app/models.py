@@ -69,6 +69,11 @@ class Tuotanto(Base):
     alkaa: Mapped[date | None]
     paattyy: Mapped[date | None]
     tuntihinta_eur: Mapped[float] = mapped_column(default=22.0)   # kuskin oletustuntihinta
+    # T2: taksin hinta-arvion parametrit (app/services/taksi.py). Kaikki
+    # NULL = arviota ei lasketa, TAKSI-rivi näkyy ilman hintaa.
+    taksi_aloitus_eur: Mapped[float | None]
+    taksi_eur_km: Mapped[float | None]
+    taksi_eur_min: Mapped[float | None]
     luotu: Mapped[datetime] = mapped_column(server_default=func.now())
 
     henkilot: Mapped[list["Henkilo"]] = relationship(back_populates="tuotanto")
@@ -267,6 +272,9 @@ class Tehtava(Base):
     aktiivinen: Mapped[bool] = mapped_column(default=True)         # soft delete: vanhat versiot viittaavat yhä
     lukittu_kuski_id: Mapped[int | None] = mapped_column(ForeignKey("kuski.id"))  # "Tiina hakee aina X:n"
     yksin: Mapped[bool] = mapped_column(default=False)             # ei kimppakyytiä
+    # T2 (Tanjan päätös #59, A): hoidetaan taksilla. Jää pois optimoinnista,
+    # kunnes merkintä perutaan; optimointi luo versioon Taksikeikka-rivin.
+    taksilla: Mapped[bool] = mapped_column(default=False)
     huomiot: Mapped[str | None] = mapped_column(Text)              # "lento laskeutuu 15:25"
 
     paiva: Mapped["Kuvauspaiva"] = relationship(back_populates="tehtavat")
@@ -295,6 +303,7 @@ class AjolistaVersio(Base):
 
     paiva: Mapped["Kuvauspaiva"] = relationship(back_populates="versiot")
     keikat: Mapped[list["Keikka"]] = relationship(back_populates="versio")
+    taksikeikat: Mapped[list["Taksikeikka"]] = relationship(back_populates="versio")
     __table_args__ = (UniqueConstraint("paiva_id", "versio_nro"),)
 
 
@@ -320,6 +329,25 @@ class Keikka(Base):
     versio: Mapped["AjolistaVersio"] = relationship(back_populates="keikat")
     tehtava: Mapped["Tehtava"] = relationship()
     paiva_kuski: Mapped["PaivaKuski"] = relationship()
+
+
+class Taksikeikka(Base):
+    """TAKSI-rivi ajolistaversiossa (ROADMAP T2, Tanjan päätös #59, A).
+
+    Optimointi luo uuteen versioon rivin jokaisesta taksilla merkitystä
+    tehtävästä. Rivi kuuluu versioon, jotta vanhat versiot, versiodiffi ja
+    tulostusversio pysyvät ehjinä, vaikka merkintä myöhemmin perutaan."""
+    __tablename__ = "taksikeikka"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    versio_id: Mapped[int] = mapped_column(ForeignKey("ajolista_versio.id"))
+    tehtava_id: Mapped[int] = mapped_column(ForeignKey("tehtava.id"))
+    matka_km: Mapped[float]                                        # reitityspalvelusta (matka-välimuisti)
+    kesto_min: Mapped[int]
+    arvio_eur: Mapped[float | None]                                # None = tuotannolla ei taksihintoja
+
+    versio: Mapped["AjolistaVersio"] = relationship(back_populates="taksikeikat")
+    tehtava: Mapped["Tehtava"] = relationship()
+    __table_args__ = (UniqueConstraint("versio_id", "tehtava_id"),)
 
 
 # ---------------------------------------------------------------------------

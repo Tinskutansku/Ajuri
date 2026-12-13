@@ -131,7 +131,8 @@ async def upsert_tehtava(db: AsyncSession, paiva_id: int, nimi: str, defaults: d
     else:
         instance = Tehtava(paiva_id=paiva_id, nimi=nimi)
         db.add(instance)
-    for kentta, arvo in defaults.items():
+    # Demon palautus perii taksimerkinnät (T2), ellei seed itse aseta niitä.
+    for kentta, arvo in ({"taksilla": False} | defaults).items():
         setattr(instance, kentta, arvo)
     await db.flush()
     return instance
@@ -141,7 +142,18 @@ async def seed(db: AsyncSession) -> tuple[Tuotanto, Kuvauspaiva]:
     """Luo tai päivittää demo-kuvauspäivän annettuun sessioon ja committaa.
     Erillään main():sta, jotta testit voivat ajaa seedin muistikantaan."""
     tuotanto = await upsert(
-        db, Tuotanto, nimi=TUOTANTO_NIMI, defaults={"tuntihinta_eur": 22.0}
+        db,
+        Tuotanto,
+        nimi=TUOTANTO_NIMI,
+        defaults={
+            "tuntihinta_eur": 22.0,
+            # T2: taksin hinta-arvion esimerkkiarvot demoon. Keksittyjä,
+            # suuruusluokaltaan pääkaupunkiseudun taksien tasoa; tuotanto
+            # asettaa omansa.
+            "taksi_aloitus_eur": 7.0,
+            "taksi_eur_km": 1.5,
+            "taksi_eur_min": 0.9,
+        },
     )
 
     paiva = await upsert(

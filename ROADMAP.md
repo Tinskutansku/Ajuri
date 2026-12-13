@@ -448,7 +448,7 @@ kuskeja tai henkilöitä muutetaan käsin julkaisun jälkeen.
   vertailu version keikkojen ja nykyisten tehtävien välillä).
 - **Valmis kun:** issue auki, ei koodia
 
-### S2 `[PR #61]` Toteutus päätöksen mukaan
+### S2 `[x]` Toteutus päätöksen mukaan
 - **Päätetty (Tanja 12.12., issue #58, vaihtoehto C):** uusi sarake
   `ajolista_versio.syote_tiivisteet` (JSON, NULL) ja sen migraatio.
   Optimointi tallentaa jokaisesta optimoijalle annetusta tehtävästä ja
@@ -483,7 +483,7 @@ TAKSI-rivinä kustannusarvion kanssa.
   ehdokkaaksi), ja näkyykö se kuskille.
 - **Valmis kun:** issue auki, ei koodia
 
-### T2 `[ ]` Backend päätöksen mukaan
+### T2 `[PR #62]` Backend päätöksen mukaan
 - **Päätetty (Tanja 12.12., issue #59, vaihtoehto A):** `tehtava.taksilla`
   (bool, oletus false) ja uusi taulu `taksikeikka` (versio_id, tehtava_id,
   matka_km, kesto_min, arvio_eur) + migraatio. Tuotannon asetuksiin

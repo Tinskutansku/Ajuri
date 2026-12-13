@@ -285,6 +285,12 @@ export function haeOptimoinninTila(paivaId) {
 export function haeKorjausehdotukset(versioId) {
   return pyyda(`/versiot/${versioId}/korjausehdotukset`, { method: "POST", aikarajaMs: 120000 });
 }
+// T2: version TAKSI-rivit [{ id, versio_id, tehtava_id, nimi, matka_km,
+// kesto_min, arvio_eur }]. arvio_eur on null, jos tuotannolla ei ole
+// taksihintoja, ja puuttuu KUSKI-roolilta.
+export function haeTaksikeikat(versioId) {
+  return pyyda(`/versiot/${versioId}/taksikeikat`);
+}
 // a = vanha, b = uusi. KUSKI-roolilla kustannuskentät puuttuvat vastauksesta.
 export function haeVersiodiff(aId, bId) {
   return pyyda(`/versiot/${aId}/diff/${bId}`);
