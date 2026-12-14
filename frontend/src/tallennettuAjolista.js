@@ -8,13 +8,13 @@
 // Tietokantaan ei tallennu kuskikohtaista lisäkustannusta, sijoittamatta
 // jääneiden syitä eikä skenaariovertailua. Ne puuttuvat tästä näkymästä
 // (Tulos piilottaa puuttuvat kentät), ja ne saa takaisin optimoimalla uudelleen.
-import { haeVersiot, haeKeikat, haeTehtavat, haePaivaKuskit, haeKuskit } from "./api.js";
+import { haeVersiot, haeKeikat, haeTehtavat, haePaivaKuskit, haeKuskit, haeTaksikeikat } from "./api.js";
 import { tPaiva, hhmm } from "./ui.jsx";
 
 const klo = (aika) => aika.slice(0, 5); // "07:40:00" -> "07:40"
 
 export async function haeTallennettuAjolista(paiva, versioId) {
-  const [versiot, keikat, tehtavat, paivaKuskit, kuskit] = await Promise.all([
+  const [versiot, keikat, tehtavat, paivaKuskit, kuskit, taksit] = await Promise.all([
     haeVersiot(paiva.id),
     haeKeikat(versioId),
     // Passiiviset mukaan: versiossa voi olla keikka tehtävälle tai kuskille,
@@ -22,6 +22,7 @@ export async function haeTallennettuAjolista(paiva, versioId) {
     haeTehtavat(paiva.id, { sisallaPassiiviset: true }),
     haePaivaKuskit(paiva.id),
     haeKuskit(paiva.tuotanto_id, { sisallaPassiiviset: true }),
+    haeTaksikeikat(versioId), // T2/T3: TAKSI-rivit
   ]);
   const versio = versiot.find((v) => v.id === versioId);
   if (!versio) throw new Error(`Versiota ${versioId} ei löytynyt`);
@@ -73,17 +74,27 @@ export async function haeTallennettuAjolista(paiva, versioId) {
   });
   kuskienAjolistat.sort((a, b) => t(a.vuoro_alku) - t(b.vuoro_alku));
 
-  // Päivän aktiiviset tehtävät, joita ei ole versiossa. Syy ei tallennu,
-  // ja tehtävä on voitu myös lisätä vasta version jälkeen.
-  const versiossa = new Set(keikat.map((k) => k.tehtava_id));
+  // Päivän aktiiviset tehtävät, joita ei ole versiossa keikkana eikä
+  // TAKSI-rivinä. Syy ei tallennu, ja tehtävä on voitu myös lisätä tai
+  // merkitä taksille vasta version jälkeen.
+  const versiossa = new Set([...keikat, ...taksit].map((k) => k.tehtava_id));
   const sijoittamatta = tehtavat
     .filter((x) => x.aktiivinen !== false && !versiossa.has(x.id))
     .map((x) => ({
       tehtava_id: x.id,
       nimi: x.nimi,
       syy: null,
-      selite: "ei tässä versiossa (syy näkyy, kun optimoit uudelleen)",
+      selite: x.taksilla
+        ? "merkitty taksille, TAKSI-rivi tulee, kun optimoit uudelleen"
+        : "ei tässä versiossa (syy näkyy, kun optimoit uudelleen)",
+      taksilla: Boolean(x.taksilla),
     }));
+
+  // KUSKI-roolilla arvio_eur puuttuu, jolloin summaa ei näytetä.
+  const hinnallisia = taksit.filter((r) => typeof r.arvio_eur === "number");
+  const taksitEur = taksit.some((r) => "arvio_eur" in r)
+    ? Math.round(hinnallisia.reduce((s, r) => s + r.arvio_eur, 0) * 100) / 100
+    : undefined;
 
   return {
     versio_id: versio.id,
@@ -91,6 +102,8 @@ export async function haeTallennettuAjolista(paiva, versioId) {
     kokonaiskustannus_eur: versio.kokonaiskustannus_eur, // KUSKI-roolilla puuttuu
     kuskit: kuskienAjolistat,
     sijoittamatta,
+    taksit,
+    taksit_eur: taksitEur,
     skenaariot: null,
     tallennettu: { luotu: versio.luotu, julkaistu: versio.julkaistu, tunniste: versio.tunniste },
   };

@@ -233,6 +233,9 @@ export function poistaPaivaKuski(id) {
 export function haeTehtavat(paivaId, { sisallaPassiiviset = false } = {}) {
   return pyyda(`/tehtavat?paiva_id=${paivaId}${sisallaPassiiviset ? "&sisalla_passiiviset=true" : ""}`);
 }
+export function haeTehtava(id) {
+  return pyyda(`/tehtavat/${id}`);
+}
 export function luoTehtava(data) {
   return pyyda("/tehtavat", json("POST", data));
 }

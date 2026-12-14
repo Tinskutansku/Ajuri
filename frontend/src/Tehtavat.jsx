@@ -74,6 +74,7 @@ const tyhjaLomake = (paivaId) => ({
   aktiivinen: true,
   lukittu_kuski_id: "",
   yksin: false,
+  taksilla: false,
   huomiot: "",
 });
 
@@ -104,8 +105,8 @@ const payload = (l) => ({
   aktiivinen: l.aktiivinen,
   lukittu_kuski_id: l.lukittu_kuski_id === "" ? null : Number(l.lukittu_kuski_id),
   yksin: l.yksin,
-  // T2: taksimerkintä säilyy muokkauksessa. Merkintä tehdään T3:n
-  // "Taksille"-napista; PUT korvaa kaikki kentät, joten se pitää lähettää.
+  // T2/T3: taksimerkintä. Tavallisesti se tehdään Optimointi-välilehden
+  // "Taksille"-napista, mutta sen voi asettaa ja perua myös tästä.
   taksilla: Boolean(l.taksilla),
   huomiot: l.huomiot.trim() || null,
 });
@@ -350,6 +351,7 @@ export default function Tehtavat() {
             <Badge color={C.card}>{tyyppiNimi[r.tyyppi] ?? r.tyyppi}</Badge>
             <span style={{ fontFamily: "'Archivo',sans-serif", fontWeight: 700, fontSize: 14 }}>{r.nimi}</span>
             {r.yksin && <Badge color={C.card}>yksin</Badge>}
+            {r.taksilla && <Badge color={C.ochre}>🚕 taksilla</Badge>}
             {r.lukittu_kuski_id && <Badge color={C.card}>🔒 {kuskiNimi(r.lukittu_kuski_id)}</Badge>}
             {!koordOk && <Badge color={C.rust}>⚠ ei koordinaatteja</Badge>}
           </div>
@@ -463,6 +465,11 @@ export default function Tehtavat() {
           </select>
         </div>
         <Ruksi checked={lomake.yksin} onChange={(v) => muuta({ yksin: v })} label="yksin (ei kimppakyytiä)" />
+        <Ruksi
+          checked={Boolean(lomake.taksilla)}
+          onChange={(v) => muuta({ taksilla: v })}
+          label="taksilla (ei optimointiin)"
+        />
         <div style={{ flex: "1 1 200px" }}>
           <div style={pikkuLabel}>Huomiot</div>
           <Kentta value={lomake.huomiot} onChange={(v) => muuta({ huomiot: v })} w="100%" ph="esim. lento laskeutuu 15:25" />

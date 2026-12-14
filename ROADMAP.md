@@ -483,7 +483,7 @@ TAKSI-rivinä kustannusarvion kanssa.
   ehdokkaaksi), ja näkyykö se kuskille.
 - **Valmis kun:** issue auki, ei koodia
 
-### T2 `[PR #62]` Backend päätöksen mukaan
+### T2 `[x]` Backend päätöksen mukaan
 - **Päätetty (Tanja 12.12., issue #59, vaihtoehto A):** `tehtava.taksilla`
   (bool, oletus false) ja uusi taulu `taksikeikka` (versio_id, tehtava_id,
   matka_km, kesto_min, arvio_eur) + migraatio. Tuotannon asetuksiin

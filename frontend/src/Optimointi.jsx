@@ -3,9 +3,11 @@ import {
   haeKuvauspaivat,
   haeOptimoinninTila,
   haePaivaKuskit,
+  haeTehtava,
   luoPaivaKuski,
   optimoiPaiva,
   paivitaPaivaKuski,
+  paivitaTehtava,
 } from "./api.js";
 import { haeTallennettuAjolista } from "./tallennettuAjolista.js";
 import { C, Nappi, Kortti, pikkuLabel, kelloNyt } from "./ui.jsx";
@@ -163,6 +165,16 @@ export default function Optimointi({ voiMuokata = true }) {
     await optimoi({ aikaraja_s: 8, skenaariot: false });
   };
 
+  // Taksimerkintä (ROADMAP T3): "Taksille" sijoittamattomalle tai "Peru taksi"
+  // TAKSI-riviltä. PUT /tehtavat korvaa kaikki kentät, joten tehtävä haetaan
+  // ensin. TAKSI-rivi syntyy (tai poistuu) vasta uudessa versiossa, joten
+  // päivä optimoidaan heti uudelleen kuten korjausehdotuksen jälkeen.
+  const vaihdaTaksi = async (tehtavaId, taksilla) => {
+    const { id, ...data } = await haeTehtava(tehtavaId);
+    await paivitaTehtava(id, { ...data, taksilla });
+    await optimoi({ aikaraja_s: 8, skenaariot: false });
+  };
+
   const kiireinen = laskee || taustalla;
 
   return (
@@ -264,6 +276,7 @@ export default function Optimointi({ voiMuokata = true }) {
           tulos={tulos}
           paiva={valittuPaiva}
           onKaytaEhdotus={voiMuokata ? kaytaEhdotus : undefined}
+          onTaksi={voiMuokata ? vaihdaTaksi : undefined}
           laskee={kiireinen}
         />
       )}
