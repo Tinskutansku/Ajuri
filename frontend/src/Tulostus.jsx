@@ -12,6 +12,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { haeAjoneuvot, haeHenkilot, haeKuskit, haePaivaKuskit, haeTehtavat } from "./api.js";
 import { C, Nappi, vihje } from "./ui.jsx";
+import { aikaikkunaTeksti } from "./taksi.js";
 
 const VIIKONPAIVAT = ["su", "ma", "ti", "ke", "to", "pe", "la"];
 
@@ -66,6 +67,10 @@ function useYhteystiedot(paiva) {
               puhelin: henkiloById.get(tt.henkilo_id)?.puhelin ?? null,
               henkiloita: tt.henkiloita,
               huomiot: tt.huomiot,
+              // TAKSI-riveille (T3): rivillä itsellään ei ole osoitteita eikä aikoja.
+              mista: tt.mista_osoite,
+              mihin: tt.mihin_osoite,
+              ikkuna: aikaikkunaTeksti(tt),
             },
           ])
         );
@@ -134,6 +139,49 @@ function TulosteenKuski({ kuski, yt }) {
   );
 }
 
+// TAKSI-rivit (ROADMAP T3). Ei hinta-arviota: tulosteessa ei ole kustannuksia.
+function TulosteenTaksit({ taksit, yt }) {
+  return (
+    <section className="tuloste-kuski">
+      <h2 style={{ fontSize: 15, margin: "14px 0 4px" }}>TAKSI</h2>
+      <div style={{ fontSize: 11, marginBottom: 4 }}>
+        {taksit.length} {taksit.length === 1 ? "kyyti" : "kyytiä"} taksilla · tilataan erikseen
+      </div>
+      <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 11 }}>
+        <thead>
+          <tr>
+            <th style={{ ...otsikkoSolu, width: 150 }}>Aika</th>
+            <th style={otsikkoSolu}>Kyyti</th>
+            <th style={{ ...otsikkoSolu, width: 100 }}>Puhelin</th>
+            <th style={otsikkoSolu}>Mistä → mihin</th>
+            <th style={otsikkoSolu}>Huom.</th>
+          </tr>
+        </thead>
+        <tbody>
+          {taksit.map((r) => {
+            const tt = yt?.tehtava.get(r.tehtava_id);
+            return (
+              <tr key={r.id ?? r.tehtava_id}>
+                <td style={{ ...solu, fontFamily: "monospace" }}>{tt?.ikkuna ?? ""}</td>
+                <td style={solu}>
+                  {r.nimi}
+                  {tt && tt.henkiloita > 1 ? ` (${tt.henkiloita} hlö)` : ""}
+                  {tt && tt.henkiloita === 0 ? " (tavara)" : ""}
+                </td>
+                <td style={{ ...solu, whiteSpace: "nowrap" }}>{tt?.puhelin ?? ""}</td>
+                <td style={solu}>{tt ? `${tt.mista} → ${tt.mihin}` : ""}</td>
+                <td style={solu}>
+                  {[`${r.matka_km} km, n. ${r.kesto_min} min`, tt?.huomiot].filter(Boolean).join(" · ")}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
 function Tuloste({ tulos, paiva, yt }) {
   return (
     <div className="tuloste" style={{ fontFamily: "Arial, Helvetica, sans-serif", color: "#000" }}>
@@ -152,6 +200,8 @@ function Tuloste({ tulos, paiva, yt }) {
       {tulos.kuskit.map((k) => (
         <TulosteenKuski key={k.paiva_kuski_id} kuski={k} yt={yt} />
       ))}
+
+      {!!tulos.taksit?.length && <TulosteenTaksit taksit={tulos.taksit} yt={yt} />}
 
       {!!tulos.sijoittamatta.length && (
         <section className="tuloste-kuski">

@@ -1,5 +1,34 @@
-import { C, Kortti, Badge, riviTyyli, vihje, tPaiva, hhmm, SOPIMUS_NIMI } from "./ui.jsx";
+import { useEffect, useState } from "react";
+import { haeTehtavat } from "./api.js";
+import { aikaikkunaTeksti } from "./taksi.js";
+import { C, Kortti, Badge, Nappi, riviTyyli, vihje, tPaiva, SOPIMUS_NIMI } from "./ui.jsx";
 import Korjausehdotukset from "./Korjausehdotukset.jsx";
+
+// Taksimerkinnän vaihto (ROADMAP T3): vahvistus, sitten kutsujan
+// (Optimointi.jsx) onTaksi tallentaa merkinnän ja optimoi päivän uudelleen.
+function useTaksiVaihto(onTaksi) {
+  const [kesken, setKesken] = useState(null); // tehtava_id
+  const [virhe, setVirhe] = useState(null);
+  const vaihda = async (tehtavaId, nimi, taksilla) => {
+    const teksti = taksilla
+      ? `${nimi} merkitään hoidettavaksi taksilla. Se jää pois optimoinnista, ja ajolistaan tulee TAKSI-rivi (hinta-arvio, jos tuotannolle on asetettu taksihinnat).`
+      : `${nimi} palautetaan kuskien hoidettavaksi, ja sen TAKSI-rivi poistuu.`;
+    if (!window.confirm(`${teksti}\n\nSen jälkeen koko päivä optimoidaan uudelleen, ja muiden kuskien keikat voivat muuttua. Jatketaanko?`))
+      return;
+    setKesken(tehtavaId);
+    setVirhe(null);
+    try {
+      await onTaksi(tehtavaId, taksilla);
+    } catch (e) {
+      setVirhe(e.message);
+    } finally {
+      setKesken(null);
+    }
+  };
+  return { kesken, virhe, vaihda };
+}
+
+const pieniNappi = { fontSize: 11, padding: "3px 10px" };
 
 const YLITYO_RAJA_MIN = 8 * 60;
 
@@ -98,7 +127,8 @@ function KuskinKortti({ kuski, nro, MIN, W, t }) {
   );
 }
 
-function Sijoittamattomat({ sijoittamatta, versioId, onKaytaEhdotus, laskee }) {
+function Sijoittamattomat({ sijoittamatta, versioId, onKaytaEhdotus, onTaksi, laskee }) {
+  const { kesken, virhe, vaihda } = useTaksiVaihto(onTaksi);
   if (!sijoittamatta.length) return null;
   return (
     <div
@@ -114,14 +144,122 @@ function Sijoittamattomat({ sijoittamatta, versioId, onKaytaEhdotus, laskee }) {
         ⚠ Sijoittamatta jäi {sijoittamatta.length} tehtävää
       </div>
       {sijoittamatta.map((s) => (
-        <div key={s.tehtava_id} style={{ fontFamily: "'Archivo',sans-serif", fontSize: 12, color: C.inkSolid, marginBottom: 2 }}>
-          <b>{s.nimi}</b>{" "}
-          {s.syy && <span style={{ fontFamily: "'IBM Plex Mono',monospace", fontSize: 10, color: C.rust }}>[{s.syy}] </span>}
-          — {s.selite}
+        <div
+          key={s.tehtava_id}
+          style={{
+            fontFamily: "'Archivo',sans-serif",
+            fontSize: 12,
+            color: C.inkSolid,
+            marginBottom: 4,
+            display: "flex",
+            gap: 8,
+            alignItems: "center",
+            flexWrap: "wrap",
+          }}
+        >
+          <span style={{ flex: "1 1 220px", minWidth: 0 }}>
+            <b>{s.nimi}</b>{" "}
+            {s.syy && <span style={{ fontFamily: "'IBM Plex Mono',monospace", fontSize: 10, color: C.rust }}>[{s.syy}] </span>}
+            — {s.selite}
+          </span>
+          {/* Jo taksille merkitty (tallennettu versio ennen uutta optimointia)
+              saa TAKSI-rivin optimoimalla uudelleen, joten nappia ei näytetä. */}
+          {onTaksi && !s.taksilla && (
+            <Nappi
+              variant="ghost"
+              onClick={() => vaihda(s.tehtava_id, s.nimi, true)}
+              disabled={laskee || kesken !== null}
+              style={pieniNappi}
+            >
+              {kesken === s.tehtava_id ? "Tallennetaan…" : "🚕 Taksille"}
+            </Nappi>
+          )}
         </div>
       ))}
+      {virhe && (
+        <p style={{ color: C.rust, fontFamily: "'Archivo',sans-serif", fontSize: 12, fontWeight: 600, margin: "6px 0 0" }}>
+          ⚠ Taksimerkintä epäonnistui: {virhe}
+        </p>
+      )}
       {onKaytaEhdotus && <Korjausehdotukset key={versioId} versioId={versioId} onKayta={onKaytaEhdotus} laskee={laskee} />}
     </div>
+  );
+}
+
+// TAKSI-rivit (ROADMAP T3). Optimointivastauksessa ja TAKSI-rivillä ei ole
+// osoitteita eikä aikoja, joten ne haetaan tehtävältä. Jos haku epäonnistuu,
+// rivi näytetään ilman niitä. KUSKI-roolilla arvio_eur puuttuu.
+function TaksiKortti({ taksit, taksitEur, paiva, onTaksi, laskee }) {
+  const [tehtavat, setTehtavat] = useState(null);
+  const { kesken, virhe, vaihda } = useTaksiVaihto(onTaksi);
+  const paivaId = paiva?.id;
+  const onTakseja = taksit.length > 0;
+
+  useEffect(() => {
+    if (!paivaId || !onTakseja) return;
+    let peruttu = false;
+    haeTehtavat(paivaId, { sisallaPassiiviset: true })
+      .then((data) => !peruttu && setTehtavat(new Map(data.map((x) => [x.id, x]))))
+      .catch(() => {});
+    return () => {
+      peruttu = true;
+    };
+  }, [paivaId, onTakseja, taksit]);
+
+  if (!onTakseja) return null;
+  const hinnat = taksit.some((r) => "arvio_eur" in r);
+  const lisa =
+    `${taksit.length} ${taksit.length === 1 ? "kyyti" : "kyytiä"}` +
+    (hinnat && typeof taksitEur === "number" ? ` · arvio yht. +${Math.round(taksitEur)} €` : "");
+
+  return (
+    <Kortti otsikko="Taksit" nro="T" lisa={lisa}>
+      {taksit.map((r) => {
+        const tt = tehtavat?.get(r.tehtava_id);
+        const ikkuna = aikaikkunaTeksti(tt);
+        return (
+          <div key={r.id ?? r.tehtava_id} style={{ ...riviTyyli, padding: "6px 0", flexWrap: "wrap" }}>
+            <Badge color={C.ochre}>TAKSI</Badge>
+            <span style={{ fontFamily: "'Archivo',sans-serif", fontWeight: 600, fontSize: 13 }}>{r.nimi}</span>
+            {ikkuna && (
+              <span style={{ fontFamily: "'IBM Plex Mono',monospace", fontSize: 11, color: C.olive }}>{ikkuna}</span>
+            )}
+            <span style={{ fontFamily: "'IBM Plex Mono',monospace", fontSize: 12, fontWeight: 600, marginLeft: "auto" }}>
+              {r.matka_km} km · {r.kesto_min} min
+              {hinnat && (
+                <span style={{ color: r.arvio_eur == null ? C.olive : C.rust }}>
+                  {" · "}
+                  {r.arvio_eur == null ? "ei hinta-arviota" : `~${Math.round(r.arvio_eur)} €`}
+                </span>
+              )}
+            </span>
+            {onTaksi && (
+              <Nappi
+                variant="ghost"
+                onClick={() => vaihda(r.tehtava_id, r.nimi, false)}
+                disabled={laskee || kesken !== null}
+                style={pieniNappi}
+              >
+                {kesken === r.tehtava_id ? "Tallennetaan…" : "Peru taksi"}
+              </Nappi>
+            )}
+            {tt && (
+              <div style={{ flexBasis: "100%", fontFamily: "'IBM Plex Mono',monospace", fontSize: 11, color: C.olive }}>
+                {tt.mista_osoite} → {tt.mihin_osoite}
+              </div>
+            )}
+          </div>
+        );
+      })}
+      {hinnat && taksit.some((r) => r.arvio_eur == null) && (
+        <p style={vihje}>Hinta-arvio puuttuu, koska tuotannolle ei ole asetettu taksihintoja.</p>
+      )}
+      {virhe && (
+        <p style={{ color: C.rust, fontFamily: "'Archivo',sans-serif", fontSize: 12, fontWeight: 600, margin: "6px 0 0" }}>
+          ⚠ Taksimerkinnän peruminen epäonnistui: {virhe}
+        </p>
+      )}
+    </Kortti>
   );
 }
 
@@ -148,9 +286,10 @@ function Skenaariot({ skenaariot }) {
   );
 }
 
-// onKaytaEhdotus puuttuu, kun käyttäjä ei saa muokata (KUSKI): silloin
-// korjausehdotusnappia ei näytetä.
-export default function Tulos({ tulos, paiva, onKaytaEhdotus, laskee = false }) {
+// onKaytaEhdotus ja onTaksi puuttuvat, kun käyttäjä ei saa muokata (KUSKI):
+// silloin korjausehdotus- ja taksinappeja ei näytetä.
+export default function Tulos({ tulos, paiva, onKaytaEhdotus, onTaksi, laskee = false }) {
+  const taksit = tulos.taksit ?? [];
   // Yövuoro: puolenyön jälkeiset ajat aikajanalla illan jälkeen.
   const t = (s) => tPaiva(s, paiva?.vuorokausi_vaihtuu);
   const kaikkiAjat = tulos.kuskit.flatMap((k) => k.keikat.flatMap((kk) => [t(kk.nouto_klo), t(kk.jatto_klo)]));
@@ -165,6 +304,9 @@ export default function Tulos({ tulos, paiva, onKaytaEhdotus, laskee = false }) 
         <span style={{ fontFamily: "'Archivo',sans-serif", fontWeight: 600, fontSize: 12, marginLeft: 10, color: C.olive }}>
           {typeof tulos.kokonaiskustannus_eur === "number" && "päivän lisäkustannus · "}
           {tulos.kuskit.length} kuskia käytössä
+          {!!taksit.length && ` · ${taksit.length} taksilla`}
+          {!!taksit.length && typeof tulos.taksit_eur === "number" && tulos.taksit_eur > 0 &&
+            ` (sis. taksit ${Math.round(tulos.taksit_eur)} €)`}
         </span>
       </div>
       <div style={{ fontFamily: "'IBM Plex Mono',monospace", fontSize: 11, color: C.olive, marginBottom: 18 }}>
@@ -189,12 +331,15 @@ export default function Tulos({ tulos, paiva, onKaytaEhdotus, laskee = false }) 
         sijoittamatta={tulos.sijoittamatta}
         versioId={tulos.versio_id}
         onKaytaEhdotus={onKaytaEhdotus}
+        onTaksi={onTaksi}
         laskee={laskee}
       />
 
       {tulos.kuskit.map((k, i) => (
         <KuskinKortti key={k.paiva_kuski_id} kuski={k} nro={i + 1} MIN={MIN} W={W} t={t} />
       ))}
+
+      <TaksiKortti taksit={taksit} taksitEur={tulos.taksit_eur} paiva={paiva} onTaksi={onTaksi} laskee={laskee} />
 
       <Skenaariot skenaariot={tulos.skenaariot} />
     </div>
