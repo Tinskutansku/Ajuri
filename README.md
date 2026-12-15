@@ -544,21 +544,21 @@ haavoittuvuusskannaus CI:ssä), demojulkaisu Renderiin, kuskin oma
 päivänäkymä puhelimelle (kuski näkee vain omat keikkansa ja kuittaa ne
 "Kyydissä" / "Perillä"), Excel-tuonti rekisteriin esikatseluineen,
 tietosuoja (anonymisointikomento, muistutus erääntyneistä tiedoista,
-tietosuojaselosteen pohja), yövuorot (vuorokauden vaihto kuvauspäivälle)
-sekä työvuororaportti: kuskien vuorot, ylityöportaat ja viikkosaldo
-(37,5 h) Raportti-välilehdellä ja Excelinä. Toteutuneet vuorot
-kirjataan Pohjatiedot-välilehdellä.
+tietosuojaselosteen pohja), yövuorot (vuorokauden vaihto kuvauspäivälle),
+työvuororaportti (kuskien vuorot, ylityöportaat ja viikkosaldo 37,5 h
+Raportti-välilehdellä ja Excelinä; toteutuneet vuorot kirjataan
+Pohjatiedot-välilehdellä), korjausehdotukset sijoittamattomille ("Ota
+Kalle käyttöön, +88 €"), varoitus kun julkaistun ajolistan jälkeen on
+muutettu optimointiin vaikuttavaa dataa, sekä taksi-fallback:
+sijoittamaton keikka taksille, TAKSI-rivi hinta-arvioineen ajolistassa ja
+tulostusversiossa.
 
 ![Työvuororaportti](docs/kuvakaappaukset/raportti-levea.png)
 
-**Seuraavaksi** ([ROADMAP.md](ROADMAP.md)):
-
-1. **Korjausehdotukset sijoittamattomille (R):** "Ota Kalle käyttöön,
-   +88 €" olemassa olevan optimoijan päälle
-2. **"Julkaistu versio vanhentunut" (S):** varoitus myös käsin tehdyistä
-   muutoksista julkaisun jälkeen
-3. **Taksi-fallback (T):** sijoittamaton keikka taksille
-   kustannusarvioineen
+**Seuraavaksi:** [ROADMAP.md](ROADMAP.md):n hyväksytyt kohdat on tehty.
+Seuraavista (kuskin statusviestit ja offline-jono, itseoppivat bufferit,
+max-paikat ja viikkosaldo optimointirajoitteina, oma reititinpalvelu)
+päätetään erikseen.
 
 Pidemmän aikavälin suunta ja perustelut ovat tiedostossa
 [docs/tuotekartta.md](docs/tuotekartta.md). Optimoijan rajapinta,
