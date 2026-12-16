@@ -505,8 +505,121 @@ TAKSI-rivinä kustannusarvion kanssa.
   tulostusversiossa TAKSI-rivi
 - **Valmis kun:** lint + build, ohje kokeiluun
 
+## Vaihe U — Viikkosaldo optimoinnin rajoitteena (V2 #8)
+
+Työvuororaportti (Q) laskee viikkosaldon jälkikäteen. Tässä vaiheessa
+optimoija ottaa sen huomioon jo päivän keikkoja jakaessaan: kuski, jolla
+on viikon tunteja jäljellä, on halvempi kuin kuski, joka menisi ylitöille.
+
+Tanja päätti 16.12., että vaiheet U, V ja W tehdään. Esihyväksyntöjä ei
+ole: kaikki kolme muuttavat optimoijan mallia, joten jokainen alkaa
+`needs-decision`-issuella ja toteutus odottaa Tanjan vastausta.
+
+### U1 `[ ]` Ratkaisuehdotus (issue)
+- Avaa `needs-decision`-issue. Ratkaistavat kysymykset:
+  1. Mistä viikon käytetyt tunnit lasketaan: toteutuneet vuorot
+     (`paiva_kuski`), saman viikon muiden päivien julkaistut versiot
+     vai molemmat (toteutunut jos on, muuten suunniteltu)
+  2. Raja: kova (ei yli 37,5 h) vai pehmeä (ylitys sallittu, mutta
+     kustannus nousee ylityökertoimella). Koskeeko eri tavalla kuukausi-,
+     päivä- ja tuntipalkkaisia (`SopimusTyyppi`)
+  3. Mallinnus OR-Toolsissa: kuskikohtainen span-yläraja vai pehmeä
+     yläraja ja sakko Time-dimensiossa, ja miten se sovitetaan nykyisen
+     8 h / 10 h -logiikan ja 13 h kovan katon kanssa. Bufferit pysyvät
+     vain aikadimensiossa.
+  4. Tarvitaanko skeemamuutos (esim. viikkotavoite kuskille tai
+     tuotannolle) vai riittääkö vakio `VIIKKOTAVOITE_H`
+  5. Näkyykö tulosnäkymässä kuskikohtainen "tunteja jäljellä ennen
+     ylitöitä", ja piilotetaanko se KUSKI-roolilta
+- Anna A/B-vaihtoehdot ja oma suositus. Laske suositukselle esimerkki
+  demodatalla (miten jako muuttuu, kun yhdellä kuskilla on viikkoa
+  jäljellä 4 h).
+- **Valmis kun:** issue auki, ei koodia
+
+### U2 `[ ]` Backend päätöksen mukaan
+- Toteuta U1:n päätös optimoijaan ja kustannuslaskentaan. Sama logiikka
+  myös reoptimointiin ja korjausehdotuksiin (R), jotta ne eivät ehdota
+  kuskia, joka menisi rajan yli kovalla rajalla.
+- Muutos kuskin viikkosaldoon vaikuttavaan dataan vanhentaa julkaistun
+  ajolistan (S2), jos päätös niin sanoo.
+- **Valmis kun:** testit rajan alle ja yli jäävälle kuskille, eri
+  sopimustyypeille ja yön yli menevälle päivälle (Y1); `docs/optimoija-spec.md`
+  päivitetty
+
+### U3 `[ ]` Frontend
+- Tulosnäkymän kuskiyhteenvetoon viikkosaldo ("viikkoa jäljellä 6,5 h"
+  tai "ylityötä +2 h") päätöksen mukaisesti
+- **Valmis kun:** lint + build, ohje kokeiluun
+
+## Vaihe V — Max-paikat hyväksynnällä (V2 #8)
+
+Autolla on mukavuuspaikat (optimoijan kapasiteetti nyt) ja `max_paikat`
+(ahdas hätävara, kenttä on jo kannassa mutta ei käytössä). Kun keikkaa ei
+saada sijoitettua, ahdas kyyti voi olla parempi kuin taksi, mutta vain
+koordinaattorin hyväksymänä.
+
+### V1 `[ ]` Ratkaisuehdotus (issue)
+- Avaa `needs-decision`-issue. Ratkaistavat kysymykset:
+  1. Missä max-paikat otetaan käyttöön: (a) vain korjausehdotuksena (R)
+     "salli ahdas kyyti autossa X, sijoittaa 2 keikkaa" ilman muutosta
+     perusoptimointiin, vai (b) optimoija saa käyttää lisäpaikkoja
+     sakkokustannuksella ja tulos merkitään hyväksyttäväksi
+  2. Mihin hyväksyntä tallennetaan (versio, ajoneuvo päivälle vai
+     keikka) ja mitä tapahtuu, jos sitä ei hyväksytä ennen julkaisua
+  3. Näkyykö ahdas kyyti kuskille ja kyytiläisille ajolistassa
+  4. Miten se suhteutuu taksi-fallbackiin (T): ehdotetaanko ahdasta
+     kyytiä ennen taksia
+- Anna A/B-vaihtoehdot ja oma suositus.
+- **Valmis kun:** issue auki, ei koodia
+
+### V2 `[ ]` Backend päätöksen mukaan
+- Toteuta V1:n päätös. Hyväksymätöntä ahdasta kyytiä ei voi julkaista.
+- **Valmis kun:** testit ahtaalle sijoitukselle, hyväksynnälle ja
+  hylkäykselle; mukavuuspaikat pysyvät oletuksena kaikissa vanhoissa
+  testeissä
+
+### V3 `[ ]` Frontend
+- Tulosnäkymässä "Ahdas kyyti, vaatii hyväksynnän" -merkintä ja
+  hyväksy/hylkää-painike, ajolistaan ja tulostusversioon merkintä
+  päätöksen mukaisesti
+- **Valmis kun:** lint + build, ohje kokeiluun
+
+## Vaihe W — Shuttle-valmiusikkunat (V2 #8)
+
+Kuski varataan aikaikkunaksi ajamaan edestakaista lenkkiä (esim.
+basecamp ↔ kuvauspaikka klo 6–10). Optimoija ei anna hänelle muita
+keikkoja ikkunan sisällä, ja shuttle näkyy ajolistassa.
+
+### W1 `[ ]` Ratkaisuehdotus (issue)
+- Avaa `needs-decision`-issue ehdotetulla skeemalla. Ratkaistavat
+  kysymykset:
+  1. Mitä shuttlesta tallennetaan: kuski (ja auto), kuvauspäivä, alku ja
+     loppu, päätepisteet, vuoroväli tai pelkkä "valmiudessa"
+  2. Miten optimoija käsittelee ikkunan: kuskin aika varattu
+     (break interval Time-dimensiossa), kuski kokonaan pois optimoinnista
+     ikkunan ajaksi, vai shuttle-ajat kiinteinä keikkoina
+  3. Lasketaanko shuttle-aika kuskin vuoroon, työvuororaporttiin (Q) ja
+     viikkosaldoon (U)
+  4. Miten shuttle näkyy ajolistassa, tulostusversiossa ja kuskin
+     puhelinnäkymässä (N)
+- Anna A/B-vaihtoehdot ja oma suositus.
+- **Valmis kun:** issue auki, ei koodia
+
+### W2 `[ ]` Backend päätöksen mukaan
+- Toteuta W1:n päätös: shuttlejen CRUD kuvauspäivälle ja optimoijan
+  käsittely. Shuttle-muutos vanhentaa julkaistun ajolistan (S2).
+  Anonymisointi (P2) ja tietosuojakartoitus päivitetään, jos shuttleen
+  tallennetaan henkilötietoa.
+- **Valmis kun:** testit ikkunan sisään ja ulkopuolelle osuville
+  keikoille, vuoron pituudelle ja yön yli menevälle päivälle (Y1)
+
+### W3 `[ ]` Frontend
+- Shuttlen lisäys Tehtävät- tai Pohjatiedot-näkymään, SHUTTLE-rivi
+  ajolistaan, tulostusversioon ja kuskin näkymään
+- **Valmis kun:** lint + build, ohje kokeiluun
+
 ## Myöhemmin (ei vielä yöajolla, päätetään yhdessä)
 
 Kuskin statusviestit ja offline-jono (spec §9) · itseoppivat bufferit ·
-max-paikat, shuttle-ikkunat ja viikkosaldo optimointirajoitteena ·
+asynkroninen optimointi · osastoautot hätävarana ·
 oma reititinpalvelu. Ks. `docs/tuotekartta.md`.
