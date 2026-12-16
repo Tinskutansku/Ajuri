@@ -1,12 +1,12 @@
 # AJURI — Tuotekartta
 
-Tilanne (30.11.2026): V1 on valmis ja julkaistu demoksi Renderiin.
+Tilanne (15.12.2026): V1 on valmis ja julkaistu demoksi Renderiin.
 Backend (FastAPI, OR-Tools-optimoija, versiointi, roolinäkyvyys,
 geokoodaus) ja frontin neljä välilehteä (**Rekisteri**, **Pohjatiedot**,
 **Tehtävät**, **Optimointi**) ovat käytössä, samoin osoite-ehdotukset,
 tulostusversio, "kuski pois pelistä" ja versiodiffi (vaiheet A–J).
 
-Niiden jälkeen on tehty (ROADMAPin vaiheet K–O):
+Niiden jälkeen on tehty (ROADMAPin vaiheet K–T ja Y):
 
 - **Kirjautuminen (K):** salasanat (argon2), JWT, rooli tokenista,
   käyttäjä näkee vain oman tuotantonsa datan
@@ -18,17 +18,26 @@ Niiden jälkeen on tehty (ROADMAPin vaiheet K–O):
   julkaistusta versiosta ja kuittaa ne "Kyydissä" / "Perillä"
 - **Excel-tuonti (O, V2 #2):** esikatselu, virheet riveittäin,
   pohjatiedosto, suojaukset (tiedostotyyppi, zip-pommi, kaavat)
-
+- **Tietosuoja (P):** henkilötietojen kartoitus, kuski näkee vain omien
+  kyytiläistensä tiedot, anonymisointikomento (pyynnöstä ja 90 päivää
+  tuotannon päättymisen jälkeen), muistutus erääntyneistä tiedoista ja
+  tietosuojaselosteen pohja
+- **Työvuororaportti (Q, V2 #4):** kuskien vuorot, ylityöportaat ja
+  viikkosaldo (37,5 h) Raportti-välilehdellä ja Excelinä
 - **Yövuorot (Y, 8.12.):** kuvauspäivälle "vuorokausi vaihtuu klo X",
   jolloin yön yli menevä päivä (call 18:00, wrap 03:00) optimoituu ja
   näkyy raportissa oikein
+- **Korjausehdotukset (R, V2 #5):** sijoittamattomille "Ota Kalle
+  käyttöön, +88 €" olemassa olevan optimoijan päälle
+- **Vanhentunut julkaistu versio (S, V2 #10):** keltainen varoitus, kun
+  optimointiin vaikuttavaa dataa on muutettu julkaisun jälkeen
+- **Taksi-fallback (T, V2 #3):** sijoittamaton keikka taksille,
+  TAKSI-rivi ajolistassa ja tulostusversiossa hinta-arvioineen
 
-Seuraavaksi tietosuoja ennen pilottia (P): henkilötietojen anonymisointi
-pyynnöstä ja 90 päivää viimeisen kuvauspäivän jälkeen. Tanja päätti
-29.11., että se tehdään ennen muita ominaisuuksia. Sen jälkeen V2:n
-työvuororaportti (Q), korjausehdotukset (R), vanhentuneen version
-varoitus (S) ja taksi-fallback (T). Tarkat kohdat ja hyväksymiskriteerit
-ovat [ROADMAP.md](../ROADMAP.md):ssä.
+ROADMAPin yöajolle hyväksytyt kohdat on tehty. Seuraavista ("Myöhemmin":
+kuskin statusviestit ja offline-jono, itseoppivat bufferit,
+optimointirajoitteet, oma reititinpalvelu) päätetään yhdessä ennen kuin
+ne lisätään [ROADMAP.md](../ROADMAP.md):hen.
 
 ---
 
@@ -269,12 +278,12 @@ listaa rivi riviltä juuri silloin kun on eniten kiire.
    koordinaatit hoituvat geokoodauksella (vaihe E), joten tuonti on nyt
    oikeasti käyttökelpoinen. *Tila:* valmis (ROADMAP O1–O2).
 3. **Taksi-fallback** — sijoittamaton keikka → "merkitse taksille", näkyy
-   ajolistassa TAKSI-rivinä + kustannusarvio. *Tila:* ROADMAP T1–T3.
+   ajolistassa TAKSI-rivinä + kustannusarvio. *Tila:* valmis (ROADMAP T1–T3).
 4. **Työvuororaportti** — kuskien vuorot + viikkosaldo (37,5 h/vko) exportina
-   TP:n tarkistukseen ja vuoroilmoituksiin. *Tila:* ROADMAP Q1–Q2.
+   TP:n tarkistukseen ja vuoroilmoituksiin. *Tila:* valmis (ROADMAP Q1–Q2).
 5. **Korjausehdotukset sijoittamattomille** ("ota Kalle käyttöön, +88 €") —
    skenaariomoottori on jo olemassa, tämä on sen paketointia.
-   *Tila:* ROADMAP R1–R2.
+   *Tila:* valmis (ROADMAP R1–R2).
 6. Käyttäjähallinta + autentikointi (roolit oikeasti voimaan) —
    *Tila:* valmis (ROADMAP K1–K3)
 7. Itseoppivat bufferit toteumadatasta
@@ -286,11 +295,12 @@ listaa rivi riviltä juuri silloin kun on eniten kiire.
     tehtäviä muokataan käsin tai kuskeja otetaan pois tarjolta julkaisun
     jälkeen. Aikaleimavertailu (onko päivän data muuttunut version luonnin
     jälkeen) ratkaisisi tämän kerralla kaikille muutostavoille erillisten
-    kohdennettujen varoitusten sijaan. *Tila:* ROADMAP S1–S2.
+    kohdennettujen varoitusten sijaan. *Tila:* valmis (ROADMAP S1–S2,
+    syötteiden tiivisteet versioon aikaleiman sijaan).
 
-Ennen V2:n jatkoa tehdään tietosuoja (ROADMAP vaihe P): rekisterissä on
-oikeiden ihmisten nimiä, osoitteita ja puhelinnumeroita, ja ne pitää
-voida anonymisoida pyynnöstä ja säilytysajan jälkeen ennen pilottia.
+Tietosuoja (ROADMAP vaihe P) tehtiin ennen V2:n jatkoa: rekisterissä on
+oikeiden ihmisten nimiä, osoitteita ja puhelinnumeroita, ja ne voi nyt
+anonymisoida pyynnöstä ja säilytysajan jälkeen. *Tila:* valmis (P1–P3).
 11. Pieniä: tietokantayhteyden virhe → 503 raakan tracebackin sijaan,
     `GET /` → tervetulovastaus 404:n sijaan. *Tila:* molemmat valmiit.
 

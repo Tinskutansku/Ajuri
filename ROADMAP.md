@@ -500,7 +500,7 @@ TAKSI-rivinä kustannusarvion kanssa.
   mukaan version kokonaiskustannukseen omana rivinään.
 - **Valmis kun:** testit merkinnälle, hinta-arviolle ja reoptimoinnille
 
-### T3 `[PR #63]` Frontend
+### T3 `[x]` Frontend
 - Sijoittamattoman keikan kohdalla "Taksille", ajolistassa ja
   tulostusversiossa TAKSI-rivi
 - **Valmis kun:** lint + build, ohje kokeiluun
