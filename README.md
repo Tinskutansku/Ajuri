@@ -555,10 +555,10 @@ tulostusversiossa.
 
 ![Työvuororaportti](docs/kuvakaappaukset/raportti-levea.png)
 
-**Seuraavaksi:** [ROADMAP.md](ROADMAP.md):n hyväksytyt kohdat on tehty.
-Seuraavista (kuskin statusviestit ja offline-jono, itseoppivat bufferit,
-max-paikat ja viikkosaldo optimointirajoitteina, oma reititinpalvelu)
-päätetään erikseen.
+**Seuraavaksi:** optimoijan laajennukset [ROADMAP.md](ROADMAP.md):ssä:
+viikkosaldo optimoinnin rajoitteena, max-paikat hyväksynnällä ja
+shuttle-valmiusikkunat. Muista (kuskin statusviestit ja offline-jono,
+itseoppivat bufferit, oma reititinpalvelu) päätetään erikseen.
 
 Pidemmän aikavälin suunta ja perustelut ovat tiedostossa
 [docs/tuotekartta.md](docs/tuotekartta.md). Optimoijan rajapinta,
