@@ -515,7 +515,17 @@ Tanja päätti 16.12., että vaiheet U, V ja W tehdään. Esihyväksyntöjä ei
 ole: kaikki kolme muuttavat optimoijan mallia, joten jokainen alkaa
 `needs-decision`-issuella ja toteutus odottaa Tanjan vastausta.
 
-### U1 `[ ]` Ratkaisuehdotus (issue)
+### U0 `[odottaa päätöstä #66]` Bugi: sijoittamaton tehtävä tyhjentää ajolistan
+- Löytyi U1:n tutkimisessa (issue #66). Kun yksikin henkilötehtävä jää
+  sijoittamatta ja kuskeja on vähintään kaksi, optimointi ei ratkea ja
+  kaikki päivän tehtävät näkyvät sijoittamattomina. Korjaus koskee
+  optimoijan mallia, joten se odottaa päätöstä.
+- Suositus: korjataan ennen U2:ta, koska viikkosaldon raja tuottaa juuri
+  näitä tilanteita.
+- **Valmis kun:** päätöksen mukainen korjaus ja regressiotestit issuen
+  #66 taulukon tapauksille
+
+### U1 `[odottaa päätöstä #67]` Ratkaisuehdotus (issue #67)
 - Avaa `needs-decision`-issue. Ratkaistavat kysymykset:
   1. Mistä viikon käytetyt tunnit lasketaan: toteutuneet vuorot
      (`paiva_kuski`), saman viikon muiden päivien julkaistut versiot
