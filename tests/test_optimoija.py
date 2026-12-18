@@ -214,3 +214,124 @@ def test_koosta_kuskien_yhteenveto_laskee_kuukausisopimuksen_ilmaiseksi():
     yhteenveto = koosta_kuskien_yhteenveto(tulos.keikat, kuskit)
     assert len(yhteenveto) == 1
     assert yhteenveto[0].lisakustannus_eur == 0.0
+
+
+# --- Regressio issue #66: yksi sijoittamaton tehtävä ei saa tyhjentää koko
+# ajolistaa, kun kuskeja on vähintään kaksi. Ennen korjausta OR-Tools ei
+# löytänyt ratkaisua lainkaan (ratkeaa=False) ja kaikki tehtävät jäivät
+# sijoittamatta.
+
+
+def _kuski_3_paikkaa(paiva_kuski_id: int, **kw) -> KuskiRow:
+    return KuskiRow(
+        paiva_kuski_id=paiva_kuski_id, kuski_id=paiva_kuski_id,
+        nimi=f"Kuski {paiva_kuski_id}", sopimus=SopimusTyyppi.KUUKAUSI,
+        tuntihinta=20.0, paikkoja=3, aloitus=KOTI, **kw,
+    )
+
+
+def _samanaikainen(tid: int, henkiloita: int = 2, **kw) -> TehtavaRow:
+    # Nouto tasan 07:50, perillä 07:55–08:00: yksi auto ehtii vain yhden
+    # tällaisen keikan, joten samanaikaiset keikat vaativat eri autot.
+    return TehtavaRow(
+        id=tid, nimi=f"Keikka {tid}", mista=NOUTOPISTE, mihin=JATTOPISTE,
+        henkiloita=henkiloita, nouto_aikaisintaan=7 * 60 + 50,
+        nouto_viimeistaan=7 * 60 + 50, perilla_aikaisintaan=7 * 60 + 55,
+        perilla_viimeistaan=8 * 60, **kw,
+    )
+
+
+def _ratkaise_ja_tarkista(tehtavat, kuskit, odotettu_sijoittamatta: int):
+    tulos = ratkaise(tehtavat, kuskit, AJOAIKA, OptimointiParametrit(aikaraja_s=3))
+    assert tulos.ratkeaa
+    assert len(tulos.sijoittamatta) == odotettu_sijoittamatta
+    assert len(tulos.keikat) == len(tehtavat) - odotettu_sijoittamatta
+    return tulos
+
+
+def test_ylikuorma_jattaa_vain_yhden_keikan_sijoittamatta():
+    tehtavat = [_samanaikainen(1), _samanaikainen(2), _samanaikainen(3)]
+    kuskit = [_kuski_3_paikkaa(1), _kuski_3_paikkaa(2)]
+
+    tulos = _ratkaise_ja_tarkista(tehtavat, kuskit, odotettu_sijoittamatta=1)
+    assert {k.paiva_kuski_id for k in tulos.keikat} == {1, 2}
+
+
+def test_lukittu_poissaolevalle_ei_tyhjenna_muita_kahdella_kuskilla():
+    tehtavat = [
+        _samanaikainen(1, lukittu_kuski_id=999),
+        _samanaikainen(2),
+        _samanaikainen(3),
+    ]
+    kuskit = [_kuski_3_paikkaa(1), _kuski_3_paikkaa(2)]
+
+    tulos = _ratkaise_ja_tarkista(tehtavat, kuskit, odotettu_sijoittamatta=1)
+    assert tulos.sijoittamatta == [1]
+
+    syyt = analysoi_sijoittamattomat(
+        tulos.sijoittamatta, tehtavat, kuskit, AJOAIKA, OptimointiParametrit(aikaraja_s=1)
+    )
+    assert syyt[0]["syy"] == "lukituskonflikti"
+
+
+def test_lukittu_kuski_ei_ehdi_jattaa_vain_lukitun_sijoittamatta():
+    # Kuski 1:n vuoro loppuu 07:00, joten hänelle lukittu 07:50 nouto ei
+    # mahdu. Ennen korjausta lukitusrajoite pakotti sijoittamaan ja koko
+    # malli kaatui.
+    tehtavat = [_samanaikainen(1, lukittu_kuski_id=1), _samanaikainen(2)]
+    kuskit = [
+        _kuski_3_paikkaa(1, vuoro_viimeistaan=7 * 60),
+        _kuski_3_paikkaa(2),
+    ]
+
+    tulos = _ratkaise_ja_tarkista(tehtavat, kuskit, odotettu_sijoittamatta=1)
+    assert tulos.sijoittamatta == [1]
+    assert tulos.keikat[0].tehtava_id == 2
+    assert tulos.keikat[0].paiva_kuski_id == 2
+
+
+def test_lukittu_kuski_ei_ehdi_yhdella_kuskilla():
+    tehtavat = [_samanaikainen(1, lukittu_kuski_id=1)]
+    kuskit = [_kuski_3_paikkaa(1, vuoro_viimeistaan=7 * 60)]
+
+    tulos = _ratkaise_ja_tarkista(tehtavat, kuskit, odotettu_sijoittamatta=1)
+    assert tulos.sijoittamatta == [1]
+
+
+def test_liian_iso_ryhma_jattaa_vain_ryhman_sijoittamatta():
+    tehtavat = [_samanaikainen(1, henkiloita=7), _samanaikainen(2), _samanaikainen(3)]
+    kuskit = [_kuski_3_paikkaa(1), _kuski_3_paikkaa(2)]
+
+    tulos = _ratkaise_ja_tarkista(tehtavat, kuskit, odotettu_sijoittamatta=1)
+    assert tulos.sijoittamatta == [1]
+
+    syyt = analysoi_sijoittamattomat(
+        tulos.sijoittamatta, tehtavat, kuskit, AJOAIKA, OptimointiParametrit(aikaraja_s=1)
+    )
+    assert syyt[0]["syy"] == "kapasiteetti"
+
+
+def test_yksin_ja_toinen_samaan_aikaan_menevat_eri_autoihin():
+    tehtavat = [_samanaikainen(1, henkiloita=1, yksin=True), _samanaikainen(2, henkiloita=1)]
+    kuskit = [_kuski_3_paikkaa(1), _kuski_3_paikkaa(2)]
+
+    tulos = _ratkaise_ja_tarkista(tehtavat, kuskit, odotettu_sijoittamatta=0)
+    assert len({k.paiva_kuski_id for k in tulos.keikat}) == 2
+
+
+def test_yksin_ja_toinen_samaan_aikaan_yhdella_autolla_toinen_jaa_pois():
+    # Yksi auto, jossa paikkoja riittäisi molemmille: yksin-lippu estää
+    # jakamisen, joten vain toinen sijoittuu - eikä koko malli kaadu.
+    tehtavat = [_samanaikainen(1, henkiloita=1, yksin=True), _samanaikainen(2, henkiloita=1)]
+    kuskit = [_kuski_3_paikkaa(1)]
+
+    _ratkaise_ja_tarkista(tehtavat, kuskit, odotettu_sijoittamatta=1)
+
+
+def test_ilman_yksin_lippua_kaksi_mahtuu_samaan_autoon():
+    # Vastatesti edelliselle: "Yksin"-dimensio ei saa rajoittaa tavallista
+    # kyydin jakamista.
+    tehtavat = [_samanaikainen(1, henkiloita=1), _samanaikainen(2, henkiloita=1)]
+    kuskit = [_kuski_3_paikkaa(1)]
+
+    _ratkaise_ja_tarkista(tehtavat, kuskit, odotettu_sijoittamatta=0)

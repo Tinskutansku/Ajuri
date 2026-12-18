@@ -28,6 +28,7 @@ RUUHKA_KERROIN = 1.2
 MAX_VUORO_MIN = 13 * 60
 SOFT_BOUND_8H_MIN = 8 * 60
 SOFT_BOUND_10H_MIN = 10 * 60
+YKSIN_KAPASITEETTI = 1000  # "Yksin"-dimension kapasiteetti, ks. ratkaise()
 STABILITEETTI_SAKKO_SNT = 500  # 5 € — pieni sakko tehtävän kuskin vaihtumisesta reoptimoinnissa
 
 
@@ -231,19 +232,19 @@ def ratkaise(
             ]
             # SetAllowedVehiclesForIndex ei toimi luotettavasti tässä
             # OR-Tools-versiossa (absl::Span-sidonta rikki), joten rajataan
-            # VehicleVar suoraan solverin kautta. PaivaKuskin
-            # UniqueConstraint(paiva_id, kuski_id) takaa ettei sallittuja
-            # ajoneuvoja voi koskaan olla useampi kuin yksi.
+            # VehicleVar suoraan. Arvo -1 tarkoittaa "sijoittamatta": se
+            # pitää sallia, muuten lukitus pakottaa sijoittamaan ja koko
+            # malli kaatuu, jos lukittu kuski ei ehdi (issue #66).
+            # PaivaKuskin UniqueConstraint(paiva_id, kuski_id) takaa ettei
+            # sallittuja ajoneuvoja voi olla useampi kuin yksi.
             if sallitut:
-                ehdot = [routing.VehicleVar(pick) == v for v in sallitut]
-                solver.Add(sum(ehdot) >= 1)
-                ehdot_drop = [routing.VehicleVar(drop) == v for v in sallitut]
-                solver.Add(sum(ehdot_drop) >= 1)
+                routing.VehicleVar(pick).SetValues([-1] + sallitut)
+                routing.VehicleVar(drop).SetValues([-1] + sallitut)
             else:
                 # Lukittu kuski ei ole tarjolla tänään -> tehtävä ei voi
                 # koskaan sijoittua, pudotetaan aina disjunktion kautta.
-                solver.Add(routing.VehicleVar(pick) == -1)
-                solver.Add(routing.VehicleVar(drop) == -1)
+                routing.ActiveVar(pick).SetValue(0)
+                routing.ActiveVar(drop).SetValue(0)
 
         if teht.edellinen_paiva_kuski_id is not None:
             vastaavat = [
@@ -254,27 +255,39 @@ def ratkaise(
                     [routing.Start(vastaavat[0]), pick], STABILITEETTI_SAKKO_SNT
                 )
 
-    # --- Kapasiteetti: per-ajoneuvo kysyntä, "yksin" täyttää koko auton ---
+    # --- Kapasiteetti ---
+    # Kaksi erillistä dimensiota, molemmissa sama kysyntä kaikille autoille.
+    # Aiemmin "yksin" toteutettiin autokohtaisella kysynnällä (yksin-tehtävä
+    # vei auton koko kapasiteetin), mutta se teki mallista ratkeamattoman
+    # heti kun yksikin tehtävä jäi sijoittamatta ja autoja oli useampi
+    # (issue #66). Nyt:
+    # - "Seats": henkilömäärä vs. auton mukavuuspaikat
+    # - "Yksin": yksin-tehtävä kuluttaa koko kapasiteetin (1000), muut 1,
+    #   joten yksin-tehtävän kanssa ei voi olla samaan aikaan muita kyydissä.
     capacities = [k.paikkoja for k in kuskit]
 
-    def tee_kysynta_cb(v: int):
-        def cb(from_i):
-            node = manager.IndexToNode(from_i)
-            if node < T:
-                teht = tehtavat[node]
-                return capacities[v] if teht.yksin else teht.henkiloita
-            if node < 2 * T:
-                teht = tehtavat[node - T]
-                return -capacities[v] if teht.yksin else -teht.henkiloita
-            return 0
+    def kysynta_cb(from_i):
+        node = manager.IndexToNode(from_i)
+        if node < T:
+            return tehtavat[node].henkiloita
+        if node < 2 * T:
+            return -tehtavat[node - T].henkiloita
+        return 0
 
-        return cb
+    kysynta_idx = routing.RegisterUnaryTransitCallback(kysynta_cb)
+    routing.AddDimensionWithVehicleCapacity(kysynta_idx, 0, capacities, True, "Seats")
 
-    kysynta_indeksit = [
-        routing.RegisterUnaryTransitCallback(tee_kysynta_cb(v)) for v in range(n_kuskia)
-    ]
-    routing.AddDimensionWithVehicleTransitAndCapacity(
-        kysynta_indeksit, 0, capacities, True, "Seats"
+    def yksin_cb(from_i):
+        node = manager.IndexToNode(from_i)
+        if node < T:
+            return YKSIN_KAPASITEETTI if tehtavat[node].yksin else 1
+        if node < 2 * T:
+            return -YKSIN_KAPASITEETTI if tehtavat[node - T].yksin else -1
+        return 0
+
+    yksin_idx = routing.RegisterUnaryTransitCallback(yksin_cb)
+    routing.AddDimensionWithVehicleCapacity(
+        yksin_idx, 0, [YKSIN_KAPASITEETTI] * n_kuskia, True, "Yksin"
     )
 
     # --- Kustannusmalli (hakua ohjaava) + vuororajoitteet per ajoneuvo ---
