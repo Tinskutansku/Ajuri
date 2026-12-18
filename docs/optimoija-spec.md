@@ -116,6 +116,13 @@ voi johtaa kuskikohtaisen "tunteja jäljellä ennen ylitöitä" -rajan päiväll
 7. Kuskin vuoro alkaa aikaisintaan `vuoro_aikaisintaan`, päättyy viimeistään `vuoro_viimeistaan` (jos annettu); kova katto 13 h
 8. Nouto ja jättö samalla autolla, nouto ennen jättöä
 
+**Sijoittamatta jättäminen.** Jokainen rajoite koskee vain sijoitettua
+tehtävää: jos tehtävä ei mahdu (ylikuorma, liian iso ryhmä, lukittu kuski
+ei tarjolla tai ei ehdi), se jää sijoittamatta ja muut sijoittuvat
+normaalisti. Siksi paikkamäärä (kohta 4) ja `yksin` (kohta 5) ovat kaksi
+erillistä kapasiteettidimensiota, joissa kysyntä on sama kaikille autoille,
+ja lukitus sallii arvon "ei autoa" (issue #66).
+
 **Yön yli menevä kuvauspäivä.** Kaikki ajat ovat minuutteja kuvauspäivän
 alusta. Jos päivälle on asetettu `vuorokausi_vaihtuu` (enintään 06:00),
 sitä aiemmat kellonajat kuuluvat seuraavaan vuorokauteen: vaihto 05:00 →

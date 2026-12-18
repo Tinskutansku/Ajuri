@@ -5,6 +5,7 @@ Lukee päivän datan tietokannasta, ratkaisee reitit OR-Toolsilla
 """
 
 import asyncio
+import logging
 from dataclasses import replace
 from datetime import time
 
@@ -69,6 +70,8 @@ from app.services.vuorokausi import (
 # Sijoittamattomien syyanalyysin aikaraja per yhden tehtävän ratkaisu, ks.
 # _optimoi_paiva.
 ANALYYSIN_AIKARAJA_S = 1
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["optimointi"])
 
@@ -503,6 +506,14 @@ async def _optimoi_paiva(
 
     async def ratkaise_ja_analysoi():
         tulos = await aja_prosessissa(ratkaise, tehtavat, kuskit, ajoaika, parametrit)
+        if not tulos.ratkeaa:
+            # Malli ei ratkennut lainkaan, joten kaikki tehtävät ovat
+            # sijoittamatta. Ei pitäisi tapahtua (issue #66), siksi lokiin.
+            logger.warning(
+                "Optimointi ei ratkennut (päivä %s, %d tehtävää, %d kuskia): "
+                "kaikki tehtävät jäivät sijoittamatta",
+                paiva_id, len(tehtavat), len(kuskit),
+            )
         sijoittamatta = await aja_prosessissa(
             analysoi_sijoittamattomat, tulos.sijoittamatta, tehtavat, kuskit, ajoaika, analyysin_parametrit
         )

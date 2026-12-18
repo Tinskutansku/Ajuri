@@ -515,7 +515,8 @@ Tanja päätti 16.12., että vaiheet U, V ja W tehdään. Esihyväksyntöjä ei
 ole: kaikki kolme muuttavat optimoijan mallia, joten jokainen alkaa
 `needs-decision`-issuella ja toteutus odottaa Tanjan vastausta.
 
-### U0 `[odottaa päätöstä #66]` Bugi: sijoittamaton tehtävä tyhjentää ajolistan
+### U0 `[PR #69]` Bugi: sijoittamaton tehtävä tyhjentää ajolistan
+- **Päätetty (Tanja 17.12., issue #66): A**, korjataan malli.
 - Löytyi U1:n tutkimisessa (issue #66). Kun yksikin henkilötehtävä jää
   sijoittamatta ja kuskeja on vähintään kaksi, optimointi ei ratkea ja
   kaikki päivän tehtävät näkyvät sijoittamattomina. Korjaus koskee
@@ -525,7 +526,16 @@ ole: kaikki kolme muuttavat optimoijan mallia, joten jokainen alkaa
 - **Valmis kun:** päätöksen mukainen korjaus ja regressiotestit issuen
   #66 taulukon tapauksille
 
-### U1 `[odottaa päätöstä #67]` Ratkaisuehdotus (issue #67)
+### U1 `[x]` Ratkaisuehdotus (issue #67)
+- **Päätetty (Tanja 17.12., issue #67): "Ehdottomasti A".** Tulkittu
+  koskemaan kohtia 1–5 ja lisäehdotusta (korjaa issuessa, jos väärin). Pehmeä
+  raja kuukausikuskeille (viikkoylityö ×1,5), käytetyt tunnit saman
+  ISO-viikon aiemmista päivistä (toteutunut, muuten julkaistu), vakio
+  `VIIKKOTAVOITE_H`, ei skeemamuutosta. Kuukausikuskin 8–10 h hakuhinta
+  korjataan samalla. Aiemman päivän tuntikirjaus ei vanhenna julkaistua
+  ajolistaa.
+- **Esihyväksytty U2:lle (päätös 5A):** `app/response_filter.py`:n muutos,
+  joka piilottaa viikkosaldon KUSKI-roolilta kuten kustannukset.
 - Avaa `needs-decision`-issue. Ratkaistavat kysymykset:
   1. Mistä viikon käytetyt tunnit lasketaan: toteutuneet vuorot
      (`paiva_kuski`), saman viikon muiden päivien julkaistut versiot
