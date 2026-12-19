@@ -89,7 +89,7 @@ Kotimatkat eivät ole työaikaa. Tuntihinta: kuskin oma tai tuotannon oletus.
 
 | Sopimus | Päivän lisäkustannus |
 |---|---|
-| `kuukausi` (37,5 h/vko) | 0 € ≤ 8 h asti (peruspalkka maksettu). Ylityöt: 8–10 h ×1,5 · yli 10 h ×2. |
+| `kuukausi` (37,5 h/vko) | 0 € ≤ 8 h asti (peruspalkka maksettu). Ylityöt: 8–10 h ×1,5 · yli 10 h ×2. Lisäksi viikkoylityö ×1,5, ks. alla. |
 | `paiva` | 8 h × tuntihinta jos käytössä + ylityöt kuten yllä |
 | `tunti` (extra) | max(4 h, toteuma) × tuntihinta, portaat 8 h / 10 h kuten yllä |
 
@@ -97,11 +97,33 @@ Optimoinnin tavoitefunktio = päivän lisäkustannus + pieni ajoaikatermi.
 Käytännössä: sopimuskuskien tunnit täytetään ensin (ilmaisia 8 h asti),
 ylitöitä vältetään, extra otetaan vain jos halvempi kuin ylityöt.
 OR-Toolsissa: fixed cost per vehicle sopimuksen mukaan, span cost coefficient,
-soft span upper bound 8 h + kvadraattinen sakko 10 h (tarkka € lasketaan jälkikäteen).
+soft span upper bound 8 h (kuukausikuskilla min(8 h, viikkoa jäljellä), ks. alla)
++ kvadraattinen sakko 10 h (tarkka € lasketaan jälkikäteen).
+Pehmeän rajan jälkeen minuutti maksaa haussa yhteensä noin ×1,5 tuntihinta
+kaikilla sopimustyypeillä. (Ennen U2:ta kuukausikuskin 8–10 h maksoi haussa vain
+1 snt/min, mikä korjattiin samalla.)
 
-Viikkosaldo (37,5 h/vko) EI ole MVP:ssä optimointirajoite — toteutuneet tunnit
-tallennetaan `paiva_kuski`-tauluun ja saldo lasketaan raportointiin. V2:ssa saldosta
-voi johtaa kuskikohtaisen "tunteja jäljellä ennen ylitöitä" -rajan päivälle.
+### Viikkosaldo (ROADMAP U2, Tanjan päätös issue #67 "A")
+
+- **Keitä koskee:** vain `kuukausi`-sopimus. Päivä- ja tuntipalkkaisille ei viikkorajaa.
+- **Viikosta jäljellä J** = 37,5 h − saman ISO-viikon *aiempien* kuvauspäivien tunnit
+  (toteutunut vuoro, jos kirjattu, muuten julkaistun version suunniteltu vuoro).
+  Laskenta on sama kuin työvuororaportissa (`app/services/viikkosaldo.py` kutsuu
+  `tyovuororaportti.laske_tyovuororaportti`), myös yön yli menevillä päivillä (Y1).
+  Vakio `VIIKKOTAVOITE_H = 37.5`, ei skeemamuutosta.
+- **Pehmeä raja:** päivän 0–8 h osuus, joka ylittää J:n, on viikkoylityötä ×1,5.
+  Päivän 8–10 h ja yli 10 h portaat pysyvät ennallaan, eikä samaa tuntia lasketa
+  kahdesti. Ajolista ei koskaan jää tyhjäksi viikkorajan takia.
+- **Haku:** kuukausikuskin pehmeä span-raja on min(8 h, J), hinta ×1,5 tuntihinta.
+  Kova 13 h katto ja 10 h:n kvadraattinen sakko ennallaan. Bufferit vain aikadimensiossa.
+- **Sama logiikka** optimoinnissa, reoptimoinnissa, skenaariovertailussa ja
+  korjausehdotuksissa (R): kaikki saavat J:n `KuskiRow.viikkoa_jaljella_min`-kentässä,
+  ja tarkka € lasketaan `kustannus.lisakustannus_eur(..., viikkoa_jaljella_min)`.
+- **Vastaus:** `kuskit[].viikkoa_jaljella_h` (J ennen tätä päivää) ja
+  `kuskit[].viikkoylityo_h` (tämän päivän viikkoylityö). Muille kuin kuukausikuskeille
+  `null`. Piilotettu KUSKI-roolilta kuten kustannukset.
+- **Vanhentuminen (S2):** aiemman päivän tuntikirjaus ei vanhenna myöhempien päivien
+  julkaistua ajolistaa. Uusi optimointi käyttää aina ajantasaista saldoa.
 
 ---
 

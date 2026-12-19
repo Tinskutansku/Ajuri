@@ -492,6 +492,10 @@ class KuskinAjolista(BaseModel):
     vuoro_loppu: str
     kesto_min: int
     lisakustannus_eur: float
+    # U2 (päätös #67): vain kuukausikuskille, muille None. Piilotettu
+    # KUSKI-roolilta (app/response_filter.py).
+    viikkoa_jaljella_h: float | None = None  # ennen tätä päivää (37,5 h - viikon aiemmat päivät)
+    viikkoylityo_h: float | None = None  # tämän päivän viikkoylityö, maksetaan ×1,5
     keikat: list[KeikkaVastaus]
 
 

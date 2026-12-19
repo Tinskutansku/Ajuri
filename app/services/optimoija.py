@@ -17,7 +17,7 @@ from dataclasses import dataclass, field, replace
 from ortools.constraint_solver import pywrapcp, routing_enums_pb2
 
 from app.models import SopimusTyyppi
-from app.services.kustannus import lisakustannus_eur
+from app.services.kustannus import VIIKKOYLITYO_KERROIN, lisakustannus_eur, viikkoylityo_h
 
 Piste = tuple[float, float]
 AjoaikaMatriisi = dict[tuple[Piste, Piste], tuple[int, float]]
@@ -73,6 +73,10 @@ class KuskiRow:
     vuoro_viimeistaan: int | None = None
     aloitus_aika_min: int | None = None  # reoptimoinnissa: viimeisen lukitun keikan jättöaika
     pickup_bufferi_min: int = 0  # kuskikohtainen palveluaika noudossa (spec §8)
+    # ROADMAP U2: kuukausikuskin viikosta jäljellä oleva aika ennen tätä
+    # päivää (37,5 h - saman ISO-viikon aiempien päivien tunnit). None =
+    # viikkorajaa ei ole (päivä- ja tuntipalkkaiset) tai sitä ei tiedetä.
+    viikkoa_jaljella_min: int | None = None
 
 
 @dataclass
@@ -99,6 +103,8 @@ class KuskinYhteenveto:
     kesto_min: int
     lisakustannus_eur: float
     keikat: list[KeikkaTulos]
+    viikkoa_jaljella_min: int | None = None  # ennen tätä päivää, ks. KuskiRow
+    viikkoylityo_h: float = 0.0  # tämän päivän viikkoylityö (×1,5)
 
 
 def _sopimus_kustannusparametrit(sopimus: SopimusTyyppi, tuntihinta: float) -> tuple[int, int]:
@@ -112,6 +118,26 @@ def _sopimus_kustannusparametrit(sopimus: SopimusTyyppi, tuntihinta: float) -> t
     if sopimus == SopimusTyyppi.TUNTI:
         return round(4 * tuntihinta * 100), c_min
     raise ValueError(f"Tuntematon sopimustyyppi: {sopimus}")
+
+
+def _pehmea_raja(k: KuskiRow, span_snt: int) -> tuple[int, int]:
+    """(raja_min, hinta_snt_per_min) pehmeälle span-ylärajalle, jonka
+    jälkeen jokainen minuutti maksaa ylityönä ×1,5 (hakua ohjaava malli).
+
+    - Päivä- ja tuntipalkkaiset: raja 8 h, lisähinta puolikas tuntihinta
+      (span-kerroin on jo tuntihinta, yhteensä ×1,5).
+    - Kuukausikuski (ROADMAP U2, päätös #67): raja min(8 h, viikosta
+      jäljellä), lisähinta niin, että yhteensä ×1,5 tuntihinta. Ennen U2:ta
+      kuukausikuskin 8–10 h ylityö maksoi haussa vain 1 snt/min, vaikka
+      oikea hinta on noin 55 snt/min; tämä korjattiin samalla.
+    """
+    if k.sopimus == SopimusTyyppi.KUUKAUSI:
+        c_min = k.tuntihinta / 60 * 100
+        raja = SOFT_BOUND_8H_MIN
+        if k.viikkoa_jaljella_min is not None:
+            raja = max(0, min(raja, k.viikkoa_jaljella_min))
+        return raja, max(round(VIIKKOYLITYO_KERROIN * c_min) - span_snt, 1)
+    return SOFT_BOUND_8H_MIN, max(span_snt // 2, 1)
 
 
 def ratkaise(
@@ -296,9 +322,8 @@ def ratkaise(
         routing.SetFixedCostOfVehicle(fixed_snt, v)
         time_dim.SetSpanCostCoefficientForVehicle(span_snt, v)
         time_dim.SetSpanUpperBoundForVehicle(MAX_VUORO_MIN, v)
-        time_dim.SetSoftSpanUpperBoundForVehicle(
-            pywrapcp.BoundCost(SOFT_BOUND_8H_MIN, max(span_snt // 2, 1)), v
-        )
+        raja_min, raja_snt = _pehmea_raja(k, span_snt)
+        time_dim.SetSoftSpanUpperBoundForVehicle(pywrapcp.BoundCost(raja_min, raja_snt), v)
         time_dim.SetQuadraticCostSoftSpanUpperBoundForVehicle(
             pywrapcp.BoundCost(SOFT_BOUND_10H_MIN, 2), v
         )
@@ -375,8 +400,14 @@ def koosta_kuskien_yhteenveto(
                 alku_min=alku,
                 loppu_min=loppu,
                 kesto_min=kesto,
-                lisakustannus_eur=round(lisakustannus_eur(k.sopimus, kesto, k.tuntihinta), 2),
+                lisakustannus_eur=round(
+                    lisakustannus_eur(k.sopimus, kesto, k.tuntihinta, k.viikkoa_jaljella_min), 2
+                ),
                 keikat=sorted(omat, key=lambda kk: kk.nouto_min),
+                viikkoa_jaljella_min=(
+                    k.viikkoa_jaljella_min if k.sopimus == SopimusTyyppi.KUUKAUSI else None
+                ),
+                viikkoylityo_h=round(viikkoylityo_h(k.sopimus, kesto, k.viikkoa_jaljella_min), 2),
             )
         )
     return yhteenvedot
