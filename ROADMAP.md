@@ -556,7 +556,7 @@ ole: kaikki kolme muuttavat optimoijan mallia, joten jokainen alkaa
   jäljellä 4 h).
 - **Valmis kun:** issue auki, ei koodia
 
-### U2 `[PR #NN]` Backend päätöksen mukaan
+### U2 `[PR #70]` Backend päätöksen mukaan
 - Toteuta U1:n päätös optimoijaan ja kustannuslaskentaan. Sama logiikka
   myös reoptimointiin ja korjausehdotuksiin (R), jotta ne eivät ehdota
   kuskia, joka menisi rajan yli kovalla rajalla.
