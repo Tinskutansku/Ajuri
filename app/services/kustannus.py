@@ -6,6 +6,13 @@ OR-Toolsin hakua ohjaava kustannusmalli (ks. optimoija.py).
 Ylityöportaat (`tyoaikaportaat`) ovat yksi funktio, jota käyttävät sekä
 kustannuslaskenta että työvuororaportti (ROADMAP Q1), jotta portaiden
 rajat ovat vain yhdessä paikassa.
+
+Viikkosaldo (ROADMAP U2, Tanjan päätös #67 "A"): kuukausikuskilla on
+viikossa 37,5 h peruspalkalla. Kun viikkoa on jäljellä J tuntia, päivän
+0–8 h osuus, joka ylittää J:n, on viikkoylityötä ×1,5. Päivän 8–10 h ja
+yli 10 h portaat pysyvät ennallaan, eikä samaa tuntia lasketa kahdesti
+(työaikalaissa vuorokautista ylityötä ei lueta viikoittaiseen).
+Päivä- ja tuntipalkkaisille viikkorajaa ei ole.
 """
 
 from dataclasses import dataclass
@@ -15,6 +22,7 @@ from app.models import SopimusTyyppi
 YLITYORAJA_1_H = 8.0
 YLITYORAJA_2_H = 10.0
 TUNTI_MINIMI_H = 4.0
+VIIKKOYLITYO_KERROIN = 1.5
 
 
 @dataclass(frozen=True)
@@ -37,8 +45,27 @@ def tyoaikaportaat(minuutit: int) -> Tyoaikaportaat:
     )
 
 
-def lisakustannus_eur(sopimus: SopimusTyyppi, minuutit: int, tuntihinta: float) -> float:
-    """minuutit = työaika ensimmäisestä noudosta viimeiseen jättöön."""
+def viikkoylityo_h(
+    sopimus: SopimusTyyppi, minuutit: int, viikkoa_jaljella_min: int | None
+) -> float:
+    """Päivän viikkoylityötunnit: 0–8 h osuus, joka ylittää viikosta
+    jäljellä olevat tunnit. Vain kuukausikuskille; None = ei viikkorajaa."""
+    if sopimus != SopimusTyyppi.KUUKAUSI or viikkoa_jaljella_min is None:
+        return 0.0
+    jaljella_h = max(0, viikkoa_jaljella_min) / 60
+    return max(0.0, tyoaikaportaat(minuutit).perus_h - jaljella_h)
+
+
+def lisakustannus_eur(
+    sopimus: SopimusTyyppi,
+    minuutit: int,
+    tuntihinta: float,
+    viikkoa_jaljella_min: int | None = None,
+) -> float:
+    """minuutit = työaika ensimmäisestä noudosta viimeiseen jättöön.
+
+    viikkoa_jaljella_min: kuukausikuskin viikosta jäljellä oleva aika ennen
+    tätä päivää (ROADMAP U2). None = viikkosaldoa ei huomioida."""
     portaat = tyoaikaportaat(minuutit)
     h = portaat.tunnit
 
@@ -52,4 +79,5 @@ def lisakustannus_eur(sopimus: SopimusTyyppi, minuutit: int, tuntihinta: float) 
     else:
         raise ValueError(f"Tuntematon sopimustyyppi: {sopimus}")
 
-    return perus + portaat.yli8_h * tuntihinta * 1.5 + portaat.yli10_h * tuntihinta * 2.0
+    viikko = viikkoylityo_h(sopimus, minuutit, viikkoa_jaljella_min) * tuntihinta * VIIKKOYLITYO_KERROIN
+    return perus + viikko + portaat.yli8_h * tuntihinta * 1.5 + portaat.yli10_h * tuntihinta * 2.0

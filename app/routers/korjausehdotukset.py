@@ -59,6 +59,7 @@ from app.services.matka_cache import hae_ajoajat, pyorista_piste
 from app.services.optimoija import KuskiRow, OptimointiParametrit
 from app.services.router_client import RouterClient, get_router_client
 from app.services.taksi import taksien_summa
+from app.services.viikkosaldo import viikkoa_jaljella_min, viikon_kaytetyt_minuutit
 from app.services.vuorokausi import YOPAIVAN_NOUTO_VIIMEISTAAN_MIN, paivan_minuutit
 
 # Yhden ehdokkaan ratkaisun aikaraja. OR-Tools käyttää aikarajan aina
@@ -73,7 +74,7 @@ _SOPIMUS_JARJESTYS = {SopimusTyyppi.KUUKAUSI: 0, SopimusTyyppi.PAIVA: 1, Sopimus
 
 def _kuski_rivi(
     paiva_kuski_id: int, kuski: Kuski, ajoneuvo: Ajoneuvo, tuotanto: Tuotanto, paiva: Kuvauspaiva,
-    vuoro_aikaisintaan=None, vuoro_viimeistaan=None,
+    vuoro_aikaisintaan=None, vuoro_viimeistaan=None, viikolla_kaytetty_min: int = 0,
 ) -> KuskiRow:
     vaihto = paiva.vuorokausi_vaihtuu
     return KuskiRow(
@@ -87,6 +88,9 @@ def _kuski_rivi(
         vuoro_aikaisintaan=paivan_minuutit(vuoro_aikaisintaan, vaihto),
         vuoro_viimeistaan=paivan_minuutit(vuoro_viimeistaan, vaihto),
         pickup_bufferi_min=kuski.pickup_bufferi_min,
+        # U2: sama viikkosaldo kuin optimoinnissa, jotta ehdotuksen hinta
+        # vastaa optimoinnin hintaa.
+        viikkoa_jaljella_min=viikkoa_jaljella_min(kuski.sopimus, viikolla_kaytetty_min),
     )
 
 
@@ -99,7 +103,7 @@ def _ajoneuvo_kaytossa(ajoneuvo: Ajoneuvo, pvm: date) -> bool:
 
 
 async def _kokoa_ehdokkaat(
-    db: AsyncSession, paiva: Kuvauspaiva, tuotanto: Tuotanto
+    db: AsyncSession, paiva: Kuvauspaiva, tuotanto: Tuotanto, viikolla_kaytetty: dict[int, int]
 ) -> tuple[list[Ehdokas], list[HylattyEhdokas]]:
     paivan_kuskit = (
         (
@@ -137,6 +141,7 @@ async def _kokoa_ehdokkaat(
                 kuski=_kuski_rivi(
                     pk.id, pk.kuski, pk.ajoneuvo, tuotanto, paiva,
                     pk.vuoro_aikaisintaan, pk.vuoro_viimeistaan,
+                    viikolla_kaytetty.get(pk.kuski_id, 0),
                 ),
                 ajoneuvo_id=pk.ajoneuvo.id,
                 ajoneuvo_nimi=pk.ajoneuvo.nimi,
@@ -191,7 +196,10 @@ async def _kokoa_ehdokkaat(
                 Ehdokas(
                     # Keksitty negatiivinen tunniste: ei törmää oikeisiin
                     # paiva_kuski-riveihin, eikä sitä tallenneta.
-                    kuski=_kuski_rivi(-kuski.id, kuski, auto, tuotanto, paiva),
+                    kuski=_kuski_rivi(
+                        -kuski.id, kuski, auto, tuotanto, paiva,
+                        viikolla_kaytetty_min=viikolla_kaytetty.get(kuski.id, 0),
+                    ),
                     ajoneuvo_id=auto.id,
                     ajoneuvo_nimi=auto.nimi,
                     toimenpide="lisaa_paivaan",
@@ -266,7 +274,8 @@ async def _korjausehdotukset(
             ehdotukset=[], hylatyt=[],
         )
 
-    ehdokkaat, hylatyt = await _kokoa_ehdokkaat(db, paiva, tuotanto)
+    viikolla_kaytetty = await viikon_kaytetyt_minuutit(db, paiva)
+    ehdokkaat, hylatyt = await _kokoa_ehdokkaat(db, paiva, tuotanto, viikolla_kaytetty)
     if not ehdokkaat:
         return KorjausehdotuksetVastaus(
             versio_id=versio_id, sijoittamatta=len(sijoittamatta_nyt),
@@ -279,7 +288,10 @@ async def _korjausehdotukset(
         for t in kaikki_tehtavat
     ]
     kuskit = [
-        _kuski_rivi(pk.id, pk.kuski, pk.ajoneuvo, tuotanto, paiva, pk.vuoro_aikaisintaan, pk.vuoro_viimeistaan)
+        _kuski_rivi(
+            pk.id, pk.kuski, pk.ajoneuvo, tuotanto, paiva, pk.vuoro_aikaisintaan,
+            pk.vuoro_viimeistaan, viikolla_kaytetty.get(pk.kuski_id, 0),
+        )
         for pk in kuski_rivit
     ]
 

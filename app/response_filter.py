@@ -30,7 +30,8 @@ KEIKKA_KUSKILTA_PIILOTETTAVAT: set[str] = set()  # ei vielä mitään, mutta sam
 TAKSIKEIKKA_KUSKILTA_PIILOTETTAVAT = {"arvio_eur"}
 OPTIMOINTIVASTAUS_KUSKILTA_PIILOTETTAVAT = {
     "kokonaiskustannus_eur": True,
-    "kuskit": {"__all__": {"lisakustannus_eur"}},
+    # U2 (päätös #67, 5A): viikkosaldo piilotetaan kuten kustannukset.
+    "kuskit": {"__all__": {"lisakustannus_eur", "viikkoa_jaljella_h", "viikkoylityo_h"}},
     "skenaariot": True,
     "taksit": {"__all__": TAKSIKEIKKA_KUSKILTA_PIILOTETTAVAT},
     "taksit_eur": True,

@@ -61,6 +61,7 @@ from app.services.optimoija import (
 from app.services.router_client import RouterClient, get_router_client
 from app.services.syote_tiivisteet import laske_tiivisteet, versioiden_vanhentuneisuus
 from app.services.taksi import arvioi_taksikeikat
+from app.services.viikkosaldo import viikkoa_jaljella_min, viikon_kaytetyt_minuutit
 from app.services.vuorokausi import (
     YOPAIVAN_NOUTO_VIIMEISTAAN_MIN,
     ikkuna_min,
@@ -424,6 +425,12 @@ async def _optimoi_paiva(
             vuoro_alku = nyt_min if vuoro_alku is None else max(vuoro_alku, nyt_min)
         return aloitus, vuoro_alku
 
+    # U2: kuukausikuskin viikosta jäljellä oleva aika (päätös #67).
+    viikolla_kaytetty = await viikon_kaytetyt_minuutit(db, paiva)
+
+    def _viikkoa_jaljella(pk: PaivaKuski) -> int | None:
+        return viikkoa_jaljella_min(pk.kuski.sopimus, viikolla_kaytetty.get(pk.kuski_id, 0))
+
     # --- Rakenna kuskit ---
     kuskit = [
         KuskiRow(
@@ -439,6 +446,7 @@ async def _optimoi_paiva(
             vuoro_viimeistaan=_time_to_min(pk.vuoro_viimeistaan),
             aloitus_aika_min=_aikaisin_lahto(pk)[0],
             pickup_bufferi_min=pk.kuski.pickup_bufferi_min,
+            viikkoa_jaljella_min=_viikkoa_jaljella(pk),
         )
         for pk in kuski_rivit
     ]
@@ -456,6 +464,7 @@ async def _optimoi_paiva(
             paikkoja=pk.ajoneuvo.mukavuuspaikat if pk.ajoneuvo is not None else 0,
             aloitus=(0.0, 0.0),
             pickup_bufferi_min=pk.kuski.pickup_bufferi_min,
+            viikkoa_jaljella_min=_viikkoa_jaljella(pk),
         )
         for pk in kuski_rivit_taydennykset
     ]
@@ -609,6 +618,10 @@ async def _optimoi_paiva(
             vuoro_loppu=_hhmm(y.loppu_min),
             kesto_min=y.kesto_min,
             lisakustannus_eur=y.lisakustannus_eur,
+            viikkoa_jaljella_h=(
+                round(y.viikkoa_jaljella_min / 60, 2) if y.viikkoa_jaljella_min is not None else None
+            ),
+            viikkoylityo_h=y.viikkoylityo_h if y.viikkoa_jaljella_min is not None else None,
             keikat=[
                 KeikkaVastaus(
                     keikka_id=keikka_id_by_tehtava[kk.tehtava_id],

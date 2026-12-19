@@ -515,7 +515,7 @@ Tanja päätti 16.12., että vaiheet U, V ja W tehdään. Esihyväksyntöjä ei
 ole: kaikki kolme muuttavat optimoijan mallia, joten jokainen alkaa
 `needs-decision`-issuella ja toteutus odottaa Tanjan vastausta.
 
-### U0 `[PR #69]` Bugi: sijoittamaton tehtävä tyhjentää ajolistan
+### U0 `[x]` Bugi: sijoittamaton tehtävä tyhjentää ajolistan
 - **Päätetty (Tanja 17.12., issue #66): A**, korjataan malli.
 - Löytyi U1:n tutkimisessa (issue #66). Kun yksikin henkilötehtävä jää
   sijoittamatta ja kuskeja on vähintään kaksi, optimointi ei ratkea ja
@@ -556,7 +556,7 @@ ole: kaikki kolme muuttavat optimoijan mallia, joten jokainen alkaa
   jäljellä 4 h).
 - **Valmis kun:** issue auki, ei koodia
 
-### U2 `[ ]` Backend päätöksen mukaan
+### U2 `[PR #NN]` Backend päätöksen mukaan
 - Toteuta U1:n päätös optimoijaan ja kustannuslaskentaan. Sama logiikka
   myös reoptimointiin ja korjausehdotuksiin (R), jotta ne eivät ehdota
   kuskia, joka menisi rajan yli kovalla rajalla.
