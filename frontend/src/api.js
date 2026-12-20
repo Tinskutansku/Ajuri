@@ -90,6 +90,9 @@ export function haeKuvauspaivat() {
   return pyyda("/kuvauspaivat");
 }
 
+// Vastauksen kuskit[] sisältää U2:sta lähtien viikkoa_jaljella_h (ennen tätä
+// päivää) ja viikkoylityo_h (tämän päivän viikkoylityö ×1,5). Vain
+// kuukausikuskille, muille null; KUSKI-rooli ei saa kenttiä lainkaan.
 // aikaraja_s pienennetty API:n oletuksesta (15 s), jotta selaindemo pysyy
 // ripeänä myös skenaariovertailun neljän ratkaisun summana.
 export function optimoiPaiva(paivaId, pyynto = { aikaraja_s: 8 }) {
