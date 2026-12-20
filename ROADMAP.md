@@ -566,7 +566,7 @@ ole: kaikki kolme muuttavat optimoijan mallia, joten jokainen alkaa
   sopimustyypeille ja yön yli menevälle päivälle (Y1); `docs/optimoija-spec.md`
   päivitetty
 
-### U3 `[ ]` Frontend
+### U3 `[PR #71]` Frontend
 - Tulosnäkymän kuskiyhteenvetoon viikkosaldo ("viikkoa jäljellä 6,5 h"
   tai "ylityötä +2 h") päätöksen mukaisesti
 - **Valmis kun:** lint + build, ohje kokeiluun
