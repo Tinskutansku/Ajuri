@@ -556,7 +556,7 @@ ole: kaikki kolme muuttavat optimoijan mallia, joten jokainen alkaa
   jäljellä 4 h).
 - **Valmis kun:** issue auki, ei koodia
 
-### U2 `[PR #70]` Backend päätöksen mukaan
+### U2 `[x]` Backend päätöksen mukaan
 - Toteuta U1:n päätös optimoijaan ja kustannuslaskentaan. Sama logiikka
   myös reoptimointiin ja korjausehdotuksiin (R), jotta ne eivät ehdota
   kuskia, joka menisi rajan yli kovalla rajalla.
@@ -566,7 +566,7 @@ ole: kaikki kolme muuttavat optimoijan mallia, joten jokainen alkaa
   sopimustyypeille ja yön yli menevälle päivälle (Y1); `docs/optimoija-spec.md`
   päivitetty
 
-### U3 `[ ]` Frontend
+### U3 `[PR #71]` Frontend
 - Tulosnäkymän kuskiyhteenvetoon viikkosaldo ("viikkoa jäljellä 6,5 h"
   tai "ylityötä +2 h") päätöksen mukaisesti
 - **Valmis kun:** lint + build, ohje kokeiluun

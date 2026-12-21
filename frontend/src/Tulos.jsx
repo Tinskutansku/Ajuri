@@ -89,14 +89,30 @@ function Aikajana({ keikat, MIN, W, t }) {
   );
 }
 
+const tunteina = (x) => x.toLocaleString("fi-FI", { maximumFractionDigits: 1 });
+
+// Viikkosaldo (ROADMAP U3, päätös #67): vain kuukausikuskille.
+// viikkoa_jaljella_h on jäljellä ennen tätä päivää (37,5 h − saman viikon
+// aiemmat päivät), viikkoylityo_h tämän päivän viikkoylityö (×1,5).
+// Kentät puuttuvat KUSKI-roolilta ja tallennetusta versiosta, ja muille
+// sopimuksille ne ovat null, joten silloin ei näytetä mitään.
+function viikkosaldoTeksti(kuski) {
+  if (typeof kuski.viikkoa_jaljella_h !== "number") return "";
+  if (typeof kuski.viikkoylityo_h === "number" && kuski.viikkoylityo_h > 0)
+    return `viikkoylityötä +${tunteina(kuski.viikkoylityo_h)} h`;
+  return `viikkoa jäljellä ${tunteina(kuski.viikkoa_jaljella_h)} h`;
+}
+
 function KuskinKortti({ kuski, nro, MIN, W, t }) {
   const ylitoita = kuski.kesto_min > YLITYO_RAJA_MIN;
+  const viikkosaldo = viikkosaldoTeksti(kuski);
   const lisa =
     `${kuski.vuoro_alku}–${kuski.vuoro_loppu} · ` +
     `${Math.floor(kuski.kesto_min / 60)}h ${String(kuski.kesto_min % 60).padStart(2, "0")}min · ` +
     (SOPIMUS_NIMI[kuski.sopimus] ?? kuski.sopimus ?? "") +
     // Tallennetussa versiossa ja KUSKI-roolilla kuskikohtaista kustannusta ei ole.
     (typeof kuski.lisakustannus_eur === "number" ? ` · +${Math.round(kuski.lisakustannus_eur)} €` : "") +
+    (viikkosaldo ? ` · ${viikkosaldo}` : "") +
     (ylitoita ? " · YLITYÖTÄ" : "");
 
   return (
