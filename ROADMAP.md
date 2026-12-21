@@ -578,7 +578,7 @@ Autolla on mukavuuspaikat (optimoijan kapasiteetti nyt) ja `max_paikat`
 saada sijoitettua, ahdas kyyti voi olla parempi kuin taksi, mutta vain
 koordinaattorin hyväksymänä.
 
-### V1 `[ ]` Ratkaisuehdotus (issue)
+### V1 `[odottaa päätöstä #72]` Ratkaisuehdotus (issue #72)
 - Avaa `needs-decision`-issue. Ratkaistavat kysymykset:
   1. Missä max-paikat otetaan käyttöön: (a) vain korjausehdotuksena (R)
      "salli ahdas kyyti autossa X, sijoittaa 2 keikkaa" ilman muutosta
