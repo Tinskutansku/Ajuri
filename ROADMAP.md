@@ -556,7 +556,7 @@ ole: kaikki kolme muuttavat optimoijan mallia, joten jokainen alkaa
   jäljellä 4 h).
 - **Valmis kun:** issue auki, ei koodia
 
-### U2 `[PR #70]` Backend päätöksen mukaan
+### U2 `[x]` Backend päätöksen mukaan
 - Toteuta U1:n päätös optimoijaan ja kustannuslaskentaan. Sama logiikka
   myös reoptimointiin ja korjausehdotuksiin (R), jotta ne eivät ehdota
   kuskia, joka menisi rajan yli kovalla rajalla.
@@ -578,7 +578,7 @@ Autolla on mukavuuspaikat (optimoijan kapasiteetti nyt) ja `max_paikat`
 saada sijoitettua, ahdas kyyti voi olla parempi kuin taksi, mutta vain
 koordinaattorin hyväksymänä.
 
-### V1 `[ ]` Ratkaisuehdotus (issue)
+### V1 `[odottaa päätöstä #72]` Ratkaisuehdotus (issue #72)
 - Avaa `needs-decision`-issue. Ratkaistavat kysymykset:
   1. Missä max-paikat otetaan käyttöön: (a) vain korjausehdotuksena (R)
      "salli ahdas kyyti autossa X, sijoittaa 2 keikkaa" ilman muutosta
