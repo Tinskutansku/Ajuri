@@ -203,7 +203,7 @@ async def _pk_runko(client, pk_id: int) -> dict:
 
 
 async def test_paiva_kuskin_lupa_oletuksena_pois_ja_pysyy_vanhassa_putissa(client, db_session):
-    paiva_id, pk_id = await _seed_bandi(db_session)
+    _, pk_id = await _seed_bandi(db_session)
     runko = await _pk_runko(client, pk_id)
     assert runko["ahdas_sallittu"] is False
 
