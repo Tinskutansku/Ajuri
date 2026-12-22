@@ -351,7 +351,7 @@ Jaettu 4.12. kahteen osaan (yksi kohta = yksi PR): **P2a** komento ja
   ympäristömuuttujasta, ei linkkiä jos muuttujaa ei ole)
 - **Valmis kun:** lint + build, ohje kokeiluun
 
-### P4 `[PR #NN]` Kolme tietosuoja-aukkoa
+### P4 `[PR #78]` Kolme tietosuoja-aukkoa
 Tanjan pyyntö 22.12. datakartoituksen jälkeen.
 - Osoite tai koordinaatti ei päädy lokiin, kun Nominatim, Photon tai OSRM
   vastaa virheellä
