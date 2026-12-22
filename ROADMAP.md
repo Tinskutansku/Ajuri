@@ -371,7 +371,7 @@ Tanjan pyyntö 22.12. datakartoituksen jälkeen.
   kommenttia (roolinäkyvyyden muutos, Tanja hyväksyi 22.12.)
 - **Valmis kun:** testit kaikille kolmelle
 
-### P5 `[PR #NN]` Datakartta
+### P5 `[PR #80]` Datakartta
 Tanjan pyyntö 22.12.: yhden sivun yleiskuva `docs/tietosuoja.md`:n alkuun.
 - Mitä tietoa, missä, kuka näkee, kuinka kauan, luokitus ja mitä lähtee
   ulkoisiin palveluihin
