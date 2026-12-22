@@ -17,6 +17,52 @@ Tuotanto- ja Koordinaattori-roolille, varoitus lokiin käynnistyksessä). Kartoi
 
 ---
 
+## Datakartta yhdellä sivulla
+
+Tila 22.12.2026, tarkistettu koodista (main `95a34b7`). Ajuri pyörii vain Tanjan omalla koneella. Kartta kertoo, mitä tietoa Ajuriin **voi** tallentua, ei mitä kannassa on juuri nyt. Tarkemmat tiedot kentittäin ovat kohdissa 1–5.
+
+**Luokat:** *Sisäinen* = vain tuotannon väelle. *Luottamuksellinen* = vain niille, jotka tarvitsevat tietoa työssään. *Salainen* = ei jaeta kenellekään.
+
+**Roolit:** T = Tuotanto, K = Koordinaattori. Jokainen näkee vain oman tuotantonsa tiedot. Koneen ylläpitäjä pääsee kaikkeen koneella olevaan.
+
+### Mitä tietoa, missä ja kuka näkee
+
+| Tieto | Missä | Kuka näkee | Kuinka kauan | Luokka |
+|---|---|---|---|---|
+| **Kyytiläiset:** nimi, rooli, puhelin, osoite, koordinaatit, huomiot | Kanta. Nimi ja osoite kopioituvat myös tehtäviin | T, K. Kuski vain omat kyytiläisensä | 90 pv ¹ | Luottamuksellinen |
+| **Kuskin yhteystiedot:** puhelin, kotiosoite, koordinaatit | Kanta | T, K ja kuski itse | 90 pv ¹ | Luottamuksellinen |
+| **Kuskin työsuhde:** nimi, sopimus, tuntihinta, työajat | Kanta, työvuororaportti | T, K. Kuski ei näe omaa tuntihintaansa, mutta näkee muiden nimet ja kirjatut työajat | Nimi 2 v viimeisen työvuoden lopusta ¹, sitten tunnit ilman nimeä | Luottamuksellinen |
+| **Ajolistat ja kuittaukset:** kuka, mistä, mihin, milloin | Kanta | T, K. Kuski vain julkaistut omat keikkansa | Rivit jäävät, nimet ja osoitteet poistuvat 90 pv ¹ | Luottamuksellinen |
+| **Vapaat tekstit:** päivän ja tehtävän huomiot, version kommentti | Kanta | T, K. Kuski osan | 90 pv ¹ | Luottamuksellinen. Älä kirjoita terveystietoja |
+| **Kuvauspaikat:** nimi, osoite, ajo-ohjeet | Kanta | T, K, kuskit | Ei poistoaikaa | Sisäinen. Yksityiskoti: Luottamuksellinen |
+| **Autot:** nimi, rekisterinumero, huomiot | Kanta | T, K, kuskit | Ei poistoaikaa | Sisäinen. Yksityisauto: Luottamuksellinen |
+| **Käyttäjät:** nimi, sähköposti, viimeisin kirjautuminen | Kanta, selaimen välilehti | Käyttäjä itse | 90 pv ¹. Selaimesta, kun välilehti suljetaan | Luottamuksellinen |
+| **Salasanat ja avaimet** | Kannassa vain salasanan tiiviste. Kannan salasana `.env`-tiedostossa | Ei kukaan sovelluksessa | Tiiviste 90 pv ¹, `.env` toistaiseksi | Salainen |
+| **Välimuistit:** osoitteet, koordinaatit, ajoajat | Kanta | Ei näy sovelluksessa | Ei vanhene itsestään. Anonymisointi siivoaa | Luottamuksellinen |
+| **Lokit:** pyynnöt, IP-osoitteet, virheet | Backend-ikkuna. Käynnistysloki `kaynnistys.log` | Koneen käyttäjä | Kunnes ikkuna suljetaan. Käynnistysloki korvautuu joka kerta | Luottamuksellinen, voi sisältää osoitteita |
+| **Tulosteet ja Excelit:** ajolista, työvuororaportti, tuotava henkilölista | Paperi, Lataukset-kansio | Kuka tahansa, joka saa ne käsiinsä | **Ajuri ei poista näitä.** Hävitä itse | Luottamuksellinen |
+| **Varmuuskopiot** | Koneen kansio `AjuriVarmuuskopiot`, salattu | Se, jolla on kopion salasana | 14 pv. Vanhat poistuvat vasta, kun uusi kopio otetaan | Luottamuksellinen, salasana Salainen |
+
+¹ 90 päivää lasketaan tuotannon päättymispäivästä. **Poisto ei tapahdu itsestään:** Ajuri muistuttaa, ja anonymisointi ajetaan komennolla. Jos päättymispäivä puuttuu, aika ei ala kulua. Pyynnöstä anonymisoidaan heti, mutta kuskin nimi ja työtunnit jäävät. Rekisterin "poista" vain piilottaa rivin, se ei poista tietoja.
+
+**Tunnukset:** kun kuski poistetaan rekisteristä, hänen tunnuksensa lakkaa toimimasta heti. Salasanan voi vaihtaa itse.
+
+### Mitä lähtee koneelta ulos
+
+Nimiä tai puhelinnumeroita ei lähetetä mihinkään näistä erillisinä tietoina. Kotiosoite on silti henkilötieto ilman nimeäkin.
+
+| Palvelu | Mitä lähtee | Milloin |
+|---|---|---|
+| **Photon** (Komoot) | Osoitekenttään kirjoitettu teksti | Jo kirjoittaessa, 3 merkistä alkaen |
+| **Nominatim** (OpenStreetMap Foundation) | Koko osoite | Kun osoite tallennetaan ilman valittua ehdotusta tai koordinaatit täydennetään Excel-tuonnin jälkeen |
+| **OSRM** (julkinen demopalvelin) | Päivän noutojen, jättöjen ja kuskien kotien koordinaatit noin 10 metrin tarkkuudella | Optimoinnissa ja korjausehdotuksissa, jos ajoaika ei ole välimuistissa |
+| **Google Maps** | Noudon tai jätön koordinaatit tai osoite | Vain, kun kuski napauttaa karttalinkkiä |
+| **Google Fonts** | IP-osoite ja selaimen tiedot, ei Ajurin tietoja | Kun sivu avataan |
+
+Lokien säilytysaikaa näissä palveluissa ei ole selvitetty. Se pitää tarkistaa palvelujen ehdoista ennen oikeiden henkilötietojen käyttöä.
+
+---
+
 ## 1. Päätökset (Tanja 29.11.2026)
 
 - **Säilytysaika 90 päivää** tuotannon viimeisestä kuvauspäivästä.
@@ -129,7 +175,7 @@ vanhat ajolistat, versiodiffin ja tulostusversion.
 
 | Paikka | Mitä | Huomio |
 |---|---|---|
-| Palvelimen loki (Render) | Virhe osoitehaussa, geokoodauksessa tai reitityksessä | Korjattu P4:ssä: lokiin menee vain virheen tyyppi ja HTTP-koodi (`app/services/verkkovirhe.py`). P2a:n korjaus ei riittänyt, koska httpx:n virheviestissä on koko URL ja siinä osoite tai koordinaatit. |
+| Palvelimen loki (virheet) | Virhe osoitehaussa, geokoodauksessa tai reitityksessä | Korjattu P4:ssä: lokiin menee vain virheen tyyppi ja HTTP-koodi (`app/services/verkkovirhe.py`). P2a:n korjaus ei riittänyt, koska httpx:n virheviestissä on koko URL ja siinä osoite tai koordinaatit. |
 | Palvelimen loki (anonymisointi) | `Anonymisointi ajettu: ...` (`app/anonymisoi.py`) | Kirjanpito vahvistetuista ajoista. Vain id:t ja määrät, ei nimiä eikä osoitteita. |
 | Palvelimen loki (uvicorn access log) | IP-osoite ja pyynnön polku kyselyparametreineen | `GET /osoitteet/ehdota?q=...` → **kirjoitettu osoite päätyy access-lokiin**. Korjaus vaatii uvicornin lokiasetuksen muutoksen (deploy-asetus, ei esihyväksytty). |
 | Palvelimen loki (500-virheet) | `logger.exception` tracebackin kanssa | SQLAlchemyn virheviestit voivat sisältää SQL-parametreja, eli nimiä tai osoitteita. Vastaukseen ne eivät päädy (L1). |
@@ -137,8 +183,8 @@ vanhat ajolistat, versiodiffin ja tulostusversion.
 | JWT-token | käyttäjä-id, rooli, tuotanto-id | Ei nimeä eikä emailia. |
 | Selaimen `sessionStorage` (`frontend/src/istunto.js`) | token ja kirjautunut käyttäjä (email, nimi) | Häviää, kun välilehti suljetaan (K3). |
 | Excel-tuonti | ladattu tiedosto | Ei tallenneta. Esikatselu lukee muistissa, vahvistus tallentaa vain rivit. |
-| Ulkoiset palvelut | Photon (osoite-ehdotukset: kirjoitettu teksti), Nominatim (geokoodaus: osoite), OSRM (reititys: koordinaatit) | Osoitteet ja koordinaatit lähtevät kolmansille osapuolille. Tämä kuuluu tietosuojaselosteeseen (P3). Pyynnöissä ei ole nimiä. Kirjattu selostepohjaan ([tietosuojaseloste-pohja.md](tietosuojaseloste-pohja.md), kohta 6). |
-| Varmuuskopiot | Render Postgres | Anonymisointi ei ulotu jo otettuihin varmuuskopioihin. Säilytysaika kerrotaan selosteessa (pohjan kohta 8, tuotanto täyttää). |
+| Ulkoiset palvelut | Photon (osoite-ehdotukset: kirjoitettu teksti), Nominatim (geokoodaus: osoite), OSRM (reititys: koordinaatit), Google Maps (kuskin karttalinkki: sijainti), Google Fonts (selaimen IP-osoite) | Osoitteet ja koordinaatit lähtevät kolmansille osapuolille. Tämä kuuluu tietosuojaselosteeseen (P3). Pyynnöissä ei ole nimiä. Kirjattu selostepohjaan ([tietosuojaseloste-pohja.md](tietosuojaseloste-pohja.md), kohta 6). |
+| Varmuuskopiot | Salattu kopio koneen kansiossa ([varmuuskopiot.md](varmuuskopiot.md)) | Anonymisointi ei ulotu jo otettuihin varmuuskopioihin. Säilytysaika kerrotaan selosteessa (pohjan kohta 8, tuotanto täyttää). |
 
 ---
 

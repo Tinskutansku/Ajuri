@@ -138,7 +138,7 @@ koneen kaikkiin verkkoliitäntöihin.
   miksi päivitys ei onnistu
 - **Valmis kun:** job ajautuu PR:ssä ja tulos näkyy
 
-### L5 `[PR #75]` Tunnusten sulkeminen ja salasanan vaihto
+### L5 `[x]` Tunnusten sulkeminen ja salasanan vaihto
 Tanjan pyyntö 22.12. tietoturvatarkistuksen jälkeen: poistettu kuski pääsi
 yhä kirjautumaan, eikä salasanaa voinut vaihtaa.
 - Rekisteristä poistetun kuskin tunnus lakkaa toimimasta heti
@@ -361,7 +361,7 @@ Jaettu 4.12. kahteen osaan (yksi kohta = yksi PR): **P2a** komento ja
   ympäristömuuttujasta, ei linkkiä jos muuttujaa ei ole)
 - **Valmis kun:** lint + build, ohje kokeiluun
 
-### P4 `[PR #78]` Kolme tietosuoja-aukkoa
+### P4 `[x]` Kolme tietosuoja-aukkoa
 Tanjan pyyntö 22.12. datakartoituksen jälkeen.
 - Osoite tai koordinaatti ei päädy lokiin, kun Nominatim, Photon tai OSRM
   vastaa virheellä
@@ -370,6 +370,12 @@ Tanjan pyyntö 22.12. datakartoituksen jälkeen.
 - KUSKI ei näe tuotannon oletustuntihintaa, taksihintoja eikä version
   kommenttia (roolinäkyvyyden muutos, Tanja hyväksyi 22.12.)
 - **Valmis kun:** testit kaikille kolmelle
+
+### P5 `[PR #80]` Datakartta
+Tanjan pyyntö 22.12.: yhden sivun yleiskuva `docs/tietosuoja.md`:n alkuun.
+- Mitä tietoa, missä, kuka näkee, kuinka kauan, luokitus ja mitä lähtee
+  ulkoisiin palveluihin
+- **Valmis kun:** kartta on dokumentissa ja vastaa koodia
 
 ## Vaihe Q — Työvuororaportti (V2 #4)
 
@@ -694,7 +700,7 @@ keikkoja ikkunan sisällä, ja shuttle näkyy ajolistassa.
 Tanja pyysi 22.12. tietoturvatarkistuksen jälkeen. Vaaditaan ennen kuin
 AJURIssa on oikeiden ihmisten tietoja.
 
-### VK1 `[PR #76]` Salattu varmuuskopio ja palautuskoe
+### VK1 `[x]` Salattu varmuuskopio ja palautuskoe
 - `scripts/varmuuskopio.py`: `ota`, `koe`, `palauta`. Ohje
   `docs/varmuuskopiot.md`.
 - Ei uusia riippuvuuksia, ei skeema-, CI- eikä julkaisumuutoksia
