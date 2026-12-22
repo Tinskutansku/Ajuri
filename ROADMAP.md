@@ -667,6 +667,18 @@ keikkoja ikkunan sisällä, ja shuttle näkyy ajolistassa.
   ajolistaan, tulostusversioon ja kuskin näkymään
 - **Valmis kun:** lint + build, ohje kokeiluun
 
+## Vaihe VK — Varmuuskopiot
+
+Tanja pyysi 22.12. tietoturvatarkistuksen jälkeen. Vaaditaan ennen kuin
+AJURIssa on oikeiden ihmisten tietoja.
+
+### VK1 `[ ]` Salattu varmuuskopio ja palautuskoe
+- `scripts/varmuuskopio.py`: `ota`, `koe`, `palauta`. Ohje
+  `docs/varmuuskopiot.md`.
+- Ei uusia riippuvuuksia, ei skeema-, CI- eikä julkaisumuutoksia
+- **Valmis kun:** kopio palautuu oikeaan PostgreSQLiin samansisältöisenä,
+  väärä salasana ja vioittunut tiedosto hylätään, testit
+
 ## Myöhemmin (ei vielä yöajolla, päätetään yhdessä)
 
 Kuskin statusviestit ja offline-jono (spec §9) · itseoppivat bufferit ·

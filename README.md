@@ -439,6 +439,14 @@ python -m app.anonymisoi --kayttaja-id 3 --vahvista   # käyttäjätunnus
   omalta koneelta ympäristömuuttujalla `DATABASE_URL` = tietokannan
   ulkoinen osoite (Renderin tietokannan *External Database URL*).
 
+### Varmuuskopiot
+
+Tuplaklikkaa `Varmuuskopioi AJURI.cmd` tai aja
+`python scripts/varmuuskopio.py ota`. Skripti salaa kopion, palauttaa sen
+kokeeksi väliaikaiseen kantaan ja vertaa sisältöä alkuperäiseen. Kopiot
+tallentuvat repon ulkopuolelle ja säilyvät 14 päivää. Ohje ja palautus:
+[docs/varmuuskopiot.md](docs/varmuuskopiot.md).
+
 ### Julkaisu (Render)
 
 `render.yaml` julkaisee backendin, frontin ja tietokannan Renderin ilmaiselle
