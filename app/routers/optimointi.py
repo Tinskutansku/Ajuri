@@ -106,6 +106,17 @@ def kuskin_tuntihinta(kuski: Kuski, tuotanto: Tuotanto) -> float:
     return kuski.tuntihinta_eur if kuski.tuntihinta_eur is not None else tuotanto.tuntihinta_eur
 
 
+def ahdas_max_paikat(pk: PaivaKuski) -> int | None:
+    """Auton max-paikat optimoijalle, jos koordinaattori on sallinut ahtaan
+    kyydin tälle päivälle (ROADMAP V2, päätös #72). None = vain
+    mukavuuspaikat, myös silloin kun max_paikat ei ole mukavuuspaikkoja
+    suurempi (vanhat ristiriitaiset autot, kohta 5A)."""
+    auto = pk.ajoneuvo
+    if not pk.ahdas_sallittu or auto is None or auto.max_paikat <= auto.mukavuuspaikat:
+        return None
+    return auto.max_paikat
+
+
 async def hae_tarjolla_olevat_kuskit(db: AsyncSession, paiva_id: int) -> list[PaivaKuski]:
     """Päivän tarjolla olevat aktiiviset kuskit. 422, jos joltain puuttuu
     ajoneuvo tai koti-koordinaatit (optimointia ei voi ajaa)."""
@@ -447,6 +458,7 @@ async def _optimoi_paiva(
             aloitus_aika_min=_aikaisin_lahto(pk)[0],
             pickup_bufferi_min=pk.kuski.pickup_bufferi_min,
             viikkoa_jaljella_min=_viikkoa_jaljella(pk),
+            max_paikat=ahdas_max_paikat(pk),
         )
         for pk in kuski_rivit
     ]

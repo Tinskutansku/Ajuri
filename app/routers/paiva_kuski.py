@@ -32,7 +32,9 @@ async def luo_paiva_kuski(
 ):
     await _tarkista_omat_viitteet(db, data, kayttaja)
     await _tarkista_kuski_aktiivinen(db, data.kuski_id)
-    rivi = PaivaKuski(**data.model_dump())
+    arvot = data.model_dump()
+    arvot["ahdas_sallittu"] = bool(arvot["ahdas_sallittu"])
+    rivi = PaivaKuski(**arvot)
     db.add(rivi)
     await db.commit()
     await db.refresh(rivi)
@@ -73,7 +75,11 @@ async def paivita_paiva_kuski(
     rivi = await hae_paivan_rivi(db, PaivaKuski, rivi_id, kayttaja, "Päivän kuskia ei löytynyt")
     await _tarkista_omat_viitteet(db, data, kayttaja)
     await _tarkista_kuski_aktiivinen(db, data.kuski_id)
+    # ahdas_sallittu puuttuu vanhoista kutsuista (esim. toteutuneiden
+    # tuntien tallennus): silloin lupa pysyy ennallaan eikä nollaudu.
     for kentta, arvo in data.model_dump().items():
+        if kentta == "ahdas_sallittu" and arvo is None:
+            continue
         setattr(rivi, kentta, arvo)
     await db.commit()
     await db.refresh(rivi)

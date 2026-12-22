@@ -75,19 +75,24 @@ def tehtavan_tiiviste(teht: Tehtava, vaihto, henkilo_bufferi_min: int) -> str:
 def kuskin_tiiviste(pk: PaivaKuski, tuotanto: Tuotanto, vaihto) -> str:
     kuski = pk.kuski
     tuntihinta = kuski.tuntihinta_eur if kuski.tuntihinta_eur is not None else tuotanto.tuntihinta_eur
-    return _tiiviste(
-        [
-            pk.kuski_id,
-            kuski.sopimus.value,
-            tuntihinta,
-            pk.ajoneuvo_id,
-            pk.ajoneuvo.mukavuuspaikat if pk.ajoneuvo is not None else None,
-            _piste(kuski.koti_lat, kuski.koti_lon),
-            paivan_minuutit(pk.vuoro_aikaisintaan, vaihto),
-            paivan_minuutit(pk.vuoro_viimeistaan, vaihto),
-            kuski.pickup_bufferi_min,
-        ]
-    )
+    arvot = [
+        pk.kuski_id,
+        kuski.sopimus.value,
+        tuntihinta,
+        pk.ajoneuvo_id,
+        pk.ajoneuvo.mukavuuspaikat if pk.ajoneuvo is not None else None,
+        _piste(kuski.koti_lat, kuski.koti_lon),
+        paivan_minuutit(pk.vuoro_aikaisintaan, vaihto),
+        paivan_minuutit(pk.vuoro_viimeistaan, vaihto),
+        kuski.pickup_bufferi_min,
+    ]
+    # V2: ahtaan kyydin lupa (tai sen peruminen) vanhentaa julkaistun
+    # ajolistan (päätös #72 kohta 2A). Lisätään vain, kun lupa vaikuttaa
+    # optimointiin, jotta vanhojen versioiden tiivisteet pysyvät samoina.
+    auto = pk.ajoneuvo
+    if pk.ahdas_sallittu and auto is not None and auto.max_paikat > auto.mukavuuspaikat:
+        arvot.append(["ahdas", auto.max_paikat])
+    return _tiiviste(arvot)
 
 
 async def laske_tiivisteet(db: AsyncSession, paiva: Kuvauspaiva) -> Tiivisteet:

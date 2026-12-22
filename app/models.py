@@ -241,6 +241,9 @@ class PaivaKuski(Base):
     vuoro_viimeistaan: Mapped[time | None]
     toteutunut_alku: Mapped[time | None]                           # kirjataan päivän päätteeksi
     toteutunut_loppu: Mapped[time | None]                          # -> 37,5 h/vko -seuranta
+    # ROADMAP V2 (päätös #72): koordinaattori sallii auton max-paikat tälle
+    # päivälle. Muuten optimoija käyttää vain mukavuuspaikkoja.
+    ahdas_sallittu: Mapped[bool] = mapped_column(default=False)
 
     paiva: Mapped["Kuvauspaiva"] = relationship(back_populates="kuskit")
     kuski: Mapped["Kuski"] = relationship()

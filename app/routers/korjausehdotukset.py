@@ -41,6 +41,7 @@ from app.omistus import hae_versio
 from app.rajoitukset import kayttajan_avain, limiter, raja_optimointi
 from app.rooli import kirjautunut_kayttaja
 from app.routers.optimointi import (
+    ahdas_max_paikat,
     hae_aktiiviset_tehtavat,
     hae_henkiloiden_bufferit,
     hae_tarjolla_olevat_kuskit,
@@ -75,6 +76,7 @@ _SOPIMUS_JARJESTYS = {SopimusTyyppi.KUUKAUSI: 0, SopimusTyyppi.PAIVA: 1, Sopimus
 def _kuski_rivi(
     paiva_kuski_id: int, kuski: Kuski, ajoneuvo: Ajoneuvo, tuotanto: Tuotanto, paiva: Kuvauspaiva,
     vuoro_aikaisintaan=None, vuoro_viimeistaan=None, viikolla_kaytetty_min: int = 0,
+    max_paikat: int | None = None,
 ) -> KuskiRow:
     vaihto = paiva.vuorokausi_vaihtuu
     return KuskiRow(
@@ -91,6 +93,8 @@ def _kuski_rivi(
         # U2: sama viikkosaldo kuin optimoinnissa, jotta ehdotuksen hinta
         # vastaa optimoinnin hintaa.
         viikkoa_jaljella_min=viikkoa_jaljella_min(kuski.sopimus, viikolla_kaytetty_min),
+        # V2: päivälle annettu ahtaan kyydin lupa kuten optimoinnissa.
+        max_paikat=max_paikat,
     )
 
 
@@ -141,7 +145,7 @@ async def _kokoa_ehdokkaat(
                 kuski=_kuski_rivi(
                     pk.id, pk.kuski, pk.ajoneuvo, tuotanto, paiva,
                     pk.vuoro_aikaisintaan, pk.vuoro_viimeistaan,
-                    viikolla_kaytetty.get(pk.kuski_id, 0),
+                    viikolla_kaytetty.get(pk.kuski_id, 0), ahdas_max_paikat(pk),
                 ),
                 ajoneuvo_id=pk.ajoneuvo.id,
                 ajoneuvo_nimi=pk.ajoneuvo.nimi,
@@ -290,7 +294,7 @@ async def _korjausehdotukset(
     kuskit = [
         _kuski_rivi(
             pk.id, pk.kuski, pk.ajoneuvo, tuotanto, paiva, pk.vuoro_aikaisintaan,
-            pk.vuoro_viimeistaan, viikolla_kaytetty.get(pk.kuski_id, 0),
+            pk.vuoro_viimeistaan, viikolla_kaytetty.get(pk.kuski_id, 0), ahdas_max_paikat(pk),
         )
         for pk in kuski_rivit
     ]

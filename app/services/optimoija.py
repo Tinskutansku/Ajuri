@@ -30,6 +30,14 @@ SOFT_BOUND_8H_MIN = 8 * 60
 SOFT_BOUND_10H_MIN = 10 * 60
 YKSIN_KAPASITEETTI = 1000  # "Yksin"-dimension kapasiteetti, ks. ratkaise()
 STABILITEETTI_SAKKO_SNT = 500  # 5 € — pieni sakko tehtävän kuskin vaihtumisesta reoptimoinnissa
+# ROADMAP V2 (päätös #72, kohta 1A): koordinaattorin sallimassa autossa
+# jokainen mukavuuspaikkojen yli menevä paikka maksaa haussa tämän verran
+# jokaisessa reitin pisteessä, jossa auto on ahdas. Sakko ohjaa optimoijan
+# ahtamaan auton vain siihen keikkaan, joka ei muuten mahdu, eikä koko
+# päiväksi. Pienempi kuin sijoittamatta jättämisen sakko (1 000 000), joten
+# hyväksytty ahdas kyyti on aina parempi kuin sijoittamaton tehtävä.
+AHDAS_SAKKO_SNT = 1000
+AHDAS_POHJA = 10_000  # Seats-dimension siirtymä, ks. ratkaise()
 
 
 @dataclass
@@ -77,6 +85,17 @@ class KuskiRow:
     # päivää (37,5 h - saman ISO-viikon aiempien päivien tunnit). None =
     # viikkorajaa ei ole (päivä- ja tuntipalkkaiset) tai sitä ei tiedetä.
     viikkoa_jaljella_min: int | None = None
+    # ROADMAP V2 (päätös #72): auton max-paikat, kun koordinaattori on
+    # sallinut ahtaan kyydin tälle päivälle (`paiva_kuski.ahdas_sallittu`)
+    # ja max_paikat > mukavuuspaikat. None = vain mukavuuspaikat.
+    max_paikat: int | None = None
+
+    @property
+    def kapasiteetti(self) -> int:
+        """Suurin henkilömäärä, jonka optimoija saa laittaa autoon."""
+        if self.max_paikat is not None and self.max_paikat > self.paikkoja:
+            return self.max_paikat
+        return self.paikkoja
 
 
 @dataclass
@@ -290,7 +309,21 @@ def ratkaise(
     # - "Seats": henkilömäärä vs. auton mukavuuspaikat
     # - "Yksin": yksin-tehtävä kuluttaa koko kapasiteetin (1000), muut 1,
     #   joten yksin-tehtävän kanssa ei voi olla samaan aikaan muita kyydissä.
-    capacities = [k.paikkoja for k in kuskit]
+    #
+    # Ahdas kyyti (ROADMAP V2, päätös #72): auton, jolle koordinaattori on
+    # sallinut ahtaan kyydin, kapasiteetti on max_paikat, ja mukavuuspaikkojen
+    # ylitys maksaa pehmeän ylärajan kautta. OR-Toolsin pehmeä yläraja on
+    # solmukohtainen eikä autokohtainen, joten raja tehdään autokohtaiseksi
+    # siirtämällä ahdas-auton Seats-kertymän alkuarvoa: auto lähtee arvosta
+    # AHDAS_POHJA - mukavuuspaikat, jolloin kertymä ylittää AHDAS_POHJAn
+    # täsmälleen niin monella kuin autossa on henkilöitä yli mukavuuspaikkojen.
+    # Muut autot lähtevät nollasta eivätkä koskaan yllä rajaan. Jos yhdelläkään
+    # autolla ei ole lupaa, malli on täsmälleen sama kuin ennen V2:ta.
+    ahtaat = [v for v, k in enumerate(kuskit) if k.kapasiteetti > k.paikkoja]
+    siirtymat = [
+        AHDAS_POHJA - k.paikkoja if v in ahtaat else 0 for v, k in enumerate(kuskit)
+    ]
+    capacities = [siirtymat[v] + k.kapasiteetti for v, k in enumerate(kuskit)]
 
     def kysynta_cb(from_i):
         node = manager.IndexToNode(from_i)
@@ -301,7 +334,17 @@ def ratkaise(
         return 0
 
     kysynta_idx = routing.RegisterUnaryTransitCallback(kysynta_cb)
-    routing.AddDimensionWithVehicleCapacity(kysynta_idx, 0, capacities, True, "Seats")
+    routing.AddDimensionWithVehicleCapacity(kysynta_idx, 0, capacities, not ahtaat, "Seats")
+    if ahtaat:
+        seats_dim = routing.GetDimensionOrDie("Seats")
+        for v in range(n_kuskia):
+            seats_dim.CumulVar(routing.Start(v)).SetValue(siirtymat[v])
+        # Kertymä solmussa = kuorma saavuttaessa, joten noudon jälkeinen
+        # kuorma näkyy seuraavassa solmussa. Raja kaikkiin tehtäväsolmuihin.
+        for node in range(2 * T):
+            seats_dim.SetCumulVarSoftUpperBound(
+                manager.NodeToIndex(node), AHDAS_POHJA, AHDAS_SAKKO_SNT
+            )
 
     def yksin_cb(from_i):
         node = manager.IndexToNode(from_i)
@@ -440,8 +483,8 @@ def _selvita_syy(
             break
 
     if not joku_ehtii_yksinaan:
-        if teht.henkiloita > 0 and not any(k.paikkoja >= teht.henkiloita for k in kandidaatit):
-            suurin = max(k.paikkoja for k in kandidaatit)
+        if teht.henkiloita > 0 and not any(k.kapasiteetti >= teht.henkiloita for k in kandidaatit):
+            suurin = max(k.kapasiteetti for k in kandidaatit)
             return "kapasiteetti", (
                 f"Henkilömäärä ({teht.henkiloita}) ei mahdu mihinkään tarjolla olevaan "
                 f"autoon (suurin kapasiteetti tarjolla: {suurin})"

@@ -132,7 +132,7 @@ kaikilla sopimustyypeillä. (Ennen U2:ta kuukausikuskin 8–10 h maksoi haussa v
 1. Perillä `perilla_viimeistaan` mennessä, aikaisintaan `perilla_viimeistaan - max_etuajassa_min` (tai tehtävän oma `perilla_aikaisintaan`)
 2. Nouto ikkunassa `[nouto_aikaisintaan, nouto_viimeistaan]` jos annettu
 3. Henkilön kyytiaika ≤ suora ajoaika + `max_kyytiaika_lisa_min` (vain jos `henkiloita > 0`)
-4. Auton **mukavuuspaikat** = kapasiteetti (max_paikat on hätävara, ei optimoijan käytössä MVP:ssä)
+4. Auton **mukavuuspaikat** = kapasiteetti. `max_paikat` vain koordinaattorin luvalla, ks. "Ahdas kyyti" alla
 5. `yksin`-lipulla merkittyä ei yhdistetä kimppakyytiin
 6. `lukittu_kuski_id` → tehtävä vain tälle kuskille
 7. Kuskin vuoro alkaa aikaisintaan `vuoro_aikaisintaan`, päättyy viimeistään `vuoro_viimeistaan` (jos annettu); kova katto 13 h
@@ -144,6 +144,22 @@ ei tarjolla tai ei ehdi), se jää sijoittamatta ja muut sijoittuvat
 normaalisti. Siksi paikkamäärä (kohta 4) ja `yksin` (kohta 5) ovat kaksi
 erillistä kapasiteettidimensiota, joissa kysyntä on sama kaikille autoille,
 ja lukitus sallii arvon "ei autoa" (issue #66).
+
+**Ahdas kyyti (ROADMAP V2, Tanjan päätös issue #72 "A").** Kun
+koordinaattori on sallinut päivän kuskille ahtaan kyydin
+(`paiva_kuski.ahdas_sallittu`) ja auton `max_paikat` > `mukavuuspaikat`,
+auton kova kapasiteetti on `max_paikat`. Mukavuuspaikkojen ylitys on
+pehmeä yläraja: jokainen ylimääräinen henkilö maksaa haussa
+`AHDAS_SAKKO_SNT` (10 €) jokaisessa reitin pisteessä, jossa auto on ahdas.
+Sakko ohjaa optimoijan ahtamaan auton vain siihen keikkaan, joka ei muuten
+mahdu, eikä koko päiväksi. Se on hakua ohjaava eikä näy ajolistan
+kustannuksessa. Toteutus: OR-Toolsin pehmeä yläraja on solmukohtainen,
+joten luvallisen auton Seats-kertymä alkaa arvosta
+`AHDAS_POHJA - mukavuuspaikat` ja kaikissa tehtäväsolmuissa on pehmeä raja
+`AHDAS_POHJA`. Muut autot alkavat nollasta eivätkä yllä rajaan. Ilman yhtään
+lupaa malli on sama kuin ennen V2:ta. Auto, jonka `max_paikat` ≤
+`mukavuuspaikat` (vanhat ristiriitaiset rivit), käyttää aina mukavuuspaikkoja.
+Luvan muutos vanhentaa julkaistun ajolistan (S2).
 
 **Yön yli menevä kuvauspäivä.** Kaikki ajat ovat minuutteja kuvauspäivän
 alusta. Jos päivälle on asetettu `vuorokausi_vaihtuu` (enintään 06:00),
@@ -190,7 +206,7 @@ Jokaiseen liitetään ihmisluettava `selite`.
 ## 7. Ei MVP:ssä (V2-lista)
 
 - Korjausehdotukset sijoittamattomille ("ota Kalle käyttöön, +88 €")
-- Max-paikkojen käyttö hyväksynnällä (epämukava kyyti hätätilanteessa)
+- ~~Max-paikkojen käyttö hyväksynnällä~~ → ROADMAP V2 (kohta 3 "Ahdas kyyti")
 - Shuttle-valmiusikkunat (kuski varattuna loop-ajoon aikaikkunassa)
 - Viikkosaldo optimointirajoitteena
 - Asynkroninen optimointi + pollaus
