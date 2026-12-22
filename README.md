@@ -393,6 +393,14 @@ käytetä, koska asiakas voi väärentää sen. Oletus 0 = otsaketta ei lueta.
 Yksityiskohtaiset käynnistys- ja vianetsintäohjeet:
 [docs/ajuri-kaynnistys.md](docs/ajuri-kaynnistys.md).
 
+### Varmuuskopiot
+
+Tuplaklikkaa `Varmuuskopioi AJURI.cmd` tai aja
+`python scripts/varmuuskopio.py ota`. Skripti salaa kopion, palauttaa sen
+kokeeksi väliaikaiseen kantaan ja vertaa sisältöä alkuperäiseen. Kopiot
+tallentuvat repon ulkopuolelle ja säilyvät 14 päivää. Ohje ja palautus:
+[docs/varmuuskopiot.md](docs/varmuuskopiot.md).
+
 ### Henkilötietojen anonymisointi
 
 Henkilötiedot ylikirjoitetaan komennolla, ei ajastettuna. Rivit säilyvät,
@@ -438,14 +446,6 @@ python -m app.anonymisoi --kayttaja-id 3 --vahvista   # käyttäjätunnus
   Renderin ilmaisella tasolla ei ole shelliä, joten komento ajetaan
   omalta koneelta ympäristömuuttujalla `DATABASE_URL` = tietokannan
   ulkoinen osoite (Renderin tietokannan *External Database URL*).
-
-### Varmuuskopiot
-
-Tuplaklikkaa `Varmuuskopioi AJURI.cmd` tai aja
-`python scripts/varmuuskopio.py ota`. Skripti salaa kopion, palauttaa sen
-kokeeksi väliaikaiseen kantaan ja vertaa sisältöä alkuperäiseen. Kopiot
-tallentuvat repon ulkopuolelle ja säilyvät 14 päivää. Ohje ja palautus:
-[docs/varmuuskopiot.md](docs/varmuuskopiot.md).
 
 ### Julkaisu (Render)
 

@@ -1,7 +1,6 @@
 """Tietokannan salattu varmuuskopio ja palautuskoe (docs/varmuuskopiot.md).
 
-    python scripts/varmuuskopio.py ota                  # paikallinen kanta
-    python scripts/varmuuskopio.py ota --lahde render   # kysyy External Database URL:n
+    python scripts/varmuuskopio.py ota                  # kopio ja palautuskoe
     python scripts/varmuuskopio.py koe                  # uusimman kopion palautuskoe
     python scripts/varmuuskopio.py palauta TIEDOSTO --kanta ajuri_palautettu
 
@@ -28,7 +27,7 @@ import tempfile
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
-from urllib.parse import unquote, urlsplit
+from urllib.parse import urlsplit
 
 from dotenv import dotenv_values
 
@@ -41,24 +40,18 @@ SALASANA_MUUTTUJA = "AJURI_KOPIO_SALASANA"
 
 AIKAMUOTO = "%Y-%m-%d_%H%M%S"
 TIEDOSTONIMI = re.compile(
-    r"^ajuri-(paikallinen|render)-(\d{4}-\d{2}-\d{2}_\d{6})\.dump\.gpg$"
+    r"^ajuri-(\d{4}-\d{2}-\d{2}_\d{6})\.dump\.gpg$"
 )
 KANNAN_NIMI = re.compile(r"^[a-z][a-z0-9_]{0,50}$")
 
-# Salasanat annetaan kontille vakiosyötteen ensimmäisinä riveinä, jotta ne
-# eivät näy komentoriveillä, prosessilistassa eivätkä kontin asetuksissa.
+# Salasana annetaan kontille vakiosyötteen ensimmäisenä rivinä, jotta se
+# ei näy komentoriveillä, prosessilistassa eivätkä kontin asetuksissa.
 _ALKU = """
 set -euo pipefail
 umask 077
 yhteys() {
-  IFS= read -r PGHOST; IFS= read -r PGPORT; IFS= read -r PGUSER
-  IFS= read -r PGPASSWORD; IFS= read -r PGDATABASE
-  if [ -n "$PGHOST" ]; then
-    export PGHOST PGPORT PGUSER PGPASSWORD PGDATABASE PGSSLMODE=require PGCONNECT_TIMEOUT=20
-  else
-    unset PGHOST PGPORT PGPASSWORD
-    export PGUSER="$POSTGRES_USER" PGDATABASE="${PGDATABASE:-$POSTGRES_DB}"
-  fi
+  IFS= read -r PGDATABASE
+  export PGUSER="$POSTGRES_USER" PGDATABASE="${PGDATABASE:-$POSTGRES_DB}"
 }
 gpg_valmis() {
   export GNUPGHOME="$(mktemp -d)"
@@ -114,32 +107,12 @@ class KopioVirhe(Exception):
 
 @dataclass(frozen=True)
 class Yhteys:
-    """Tyhjä host = db-kontin oma kanta, tyhjä kanta = kontin POSTGRES_DB."""
+    """Db-kontin kanta. Tyhjä nimi = kontin POSTGRES_DB."""
 
-    host: str = ""
-    portti: str = ""
-    kayttaja: str = ""
-    salasana: str = ""
     kanta: str = ""
 
     def rivit(self) -> bytes:
-        kentat = (self.host, self.portti, self.kayttaja, self.salasana, self.kanta)
-        if any("\n" in k or "\r" in k for k in kentat):
-            raise KopioVirhe("Yhteysosoitteessa on rivinvaihto.")
-        return ("\n".join(kentat) + "\n").encode()
-
-
-def lue_url(url: str) -> Yhteys:
-    osat = urlsplit(url.strip())
-    if osat.scheme not in ("postgres", "postgresql", "postgresql+asyncpg"):
-        raise KopioVirhe("Osoitteen pitää alkaa postgresql://")
-    kanta = unquote(osat.path.lstrip("/"))
-    if not (osat.hostname and osat.username and osat.password and kanta):
-        raise KopioVirhe("Osoitteesta puuttuu palvelin, käyttäjä, salasana tai kannan nimi.")
-    return Yhteys(
-        osat.hostname, str(osat.port or 5432),
-        unquote(osat.username), unquote(osat.password), kanta,
-    )
+        return f"{self.kanta}\n".encode()
 
 
 # --- Kontti ---
@@ -228,14 +201,14 @@ def tarkista_kansio(kansio: Path) -> Path:
     return kansio
 
 
-def kopion_tiedot(tiedosto: Path) -> tuple[str, datetime] | None:
-    """(lähde, ottoaika) tiedoston nimestä. Muokkausaika ei kelpaa, koska se
+def ottoaika(tiedosto: Path) -> datetime | None:
+    """Kopion ottoaika tiedoston nimestä. Muokkausaika ei kelpaa, koska se
     muuttuu, kun tiedostoa siirretään."""
     osuma = TIEDOSTONIMI.match(tiedosto.name)
     if not osuma:
         return None
     try:
-        return osuma[1], datetime.strptime(osuma[2], AIKAMUOTO)
+        return datetime.strptime(osuma[1], AIKAMUOTO)
     except ValueError:
         return None
 
@@ -244,13 +217,13 @@ def kopiot(kansio: Path) -> list[Path]:
     """Kansion varmuuskopiot vanhimmasta uusimpaan."""
     if not kansio.is_dir():
         return []
-    loydetyt = [(t[1], p) for p in kansio.iterdir() if (t := kopion_tiedot(p))]
+    loydetyt = [(t, p) for p in kansio.iterdir() if (t := ottoaika(p))]
     return [p for _, p in sorted(loydetyt)]
 
 
 def vanhentuneet(kansio: Path, nyt: datetime, sailytys_pv: int = SAILYTYS_PV) -> list[Path]:
     raja = nyt - timedelta(days=sailytys_pv)
-    return [p for p in kopiot(kansio) if kopion_tiedot(p)[1] < raja]
+    return [p for p in kopiot(kansio) if ottoaika(p) < raja]
 
 
 # --- Toiminnot ---
@@ -282,12 +255,12 @@ def palauta_kantaan(tiedosto: Path, salasana: str, kohde: Yhteys) -> None:
         raise
 
 
-def ota(kansio: Path, lahde: str, yhteys: Yhteys, salasana: str, nyt: datetime) -> Path:
+def ota(kansio: Path, yhteys: Yhteys, salasana: str, nyt: datetime) -> Path:
     kansio.mkdir(parents=True, exist_ok=True, mode=0o700)
-    valmis = kansio / f"ajuri-{lahde}-{nyt.strftime(AIKAMUOTO)}.dump.gpg"
+    valmis = kansio / f"ajuri-{nyt.strftime(AIKAMUOTO)}.dump.gpg"
     kesken = valmis.with_suffix(".kesken")
 
-    print(f"Otetaan kopio ({lahde})...")
+    print("Otetaan kopio...")
     ennen = tiivisteet(yhteys)
     try:
         with open(os.open(kesken, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as f:
@@ -323,14 +296,11 @@ def yhteenveto(tulos: dict[str, tuple[int, str]]) -> str:
     return f"{len(tulos)} taulua, {sum(n for n, _ in tulos.values())} riviä"
 
 
-def siivoa(kansio: Path, lahde: str, nyt: datetime) -> None:
-    """Poistaa saman lähteen vanhentuneet kopiot ja kertoo muista."""
+def siivoa(kansio: Path, nyt: datetime) -> None:
+    """Poistaa vanhentuneet kopiot."""
     for polku in vanhentuneet(kansio, nyt):
-        if kopion_tiedot(polku)[0] == lahde:
-            polku.unlink()
-            print(f"Poistettu yli {SAILYTYS_PV} päivää vanha kopio: {polku.name}")
-        else:
-            print(f"HUOM: yli {SAILYTYS_PV} päivää vanha, poista itse kun et tarvitse: {polku}")
+        polku.unlink()
+        print(f"Poistettu yli {SAILYTYS_PV} päivää vanha kopio: {polku.name}")
 
 
 # --- Komentorivi ---
@@ -353,15 +323,12 @@ def kysy_salasana(uusi: bool) -> str:
 def _komento_ota(args: argparse.Namespace) -> None:
     kansio = tarkista_kansio(args.kansio)
     tarkista_kontti()
-    if args.lahde == "render":
-        yhteys = lue_url(getpass.getpass("Renderin External Database URL (ei näy): "))
-    else:
-        yhteys = paikallinen_yhteys()
+    yhteys = paikallinen_yhteys()
     salasana = kysy_salasana(uusi=True)
     nyt = datetime.now()
-    valmis = ota(kansio, args.lahde, yhteys, salasana, nyt)
+    valmis = ota(kansio, yhteys, salasana, nyt)
     print(f"Varmuuskopio: {valmis}")
-    siivoa(kansio, args.lahde, nyt)
+    siivoa(kansio, nyt)
 
 
 def _komento_koe(args: argparse.Namespace) -> None:
@@ -411,7 +378,6 @@ def main(argv: list[str] | None = None) -> None:
     komennot = parser.add_subparsers(dest="komento", required=True)
 
     p = komennot.add_parser("ota", help="ota kopio, testaa palautus ja poista vanhentuneet")
-    p.add_argument("--lahde", choices=["paikallinen", "render"], default="paikallinen")
     p.add_argument("--kansio", type=Path, default=OLETUSKANSIO)
     p.set_defaults(aja=_komento_ota)
 

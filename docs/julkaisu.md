@@ -150,7 +150,7 @@ Tilanne 22.11.2026, ks. <https://render.com/docs/free>.
 | Ei shelliä, ei pre-deploy-komentoa, ei ajastettuja ajoja | Siksi migraatiot ja seed ovat käynnistyskomennossa (ks. yllä). M2:n "yöllinen demodatan palautus" ei onnistu ilmaiseksi cron-jobina. |
 | Tiedostojärjestelmä katoaa uudelleenkäynnistyksessä | AJURI ei tallenna tiedostoja levylle, joten ei vaikutusta. |
 | **Postgres vanhenee 30 päivän päästä luonnista**, sitten 14 päivää aikaa ennen poistoa | Demokanta pitää luoda uudelleen kuukauden välein (tai siirtyä maksulliseen). Uusi kanta: poista vanha `ajuri-kanta`, synkronoi blueprint, aja seed. |
-| Postgres 1 Gt, ei varmuuskopioita, yksi ilmainen kanta per tili | Demoon riittää. Älä pidä kannassa mitään, mitä ei voi luoda seedillä uudelleen. Oman kopion voi ottaa skriptillä, ks. [varmuuskopiot.md](varmuuskopiot.md). |
+| Postgres 1 Gt, ei varmuuskopioita, yksi ilmainen kanta per tili | Demoon riittää. Älä pidä kannassa mitään, mitä ei voi luoda seedillä uudelleen. |
 
 ## Ulkoiset palvelut demossa
 

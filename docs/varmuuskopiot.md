@@ -19,13 +19,12 @@ kansiossa `C:\Users\<sinä>\AjuriVarmuuskopiot`.
 Komennoilla (venv aktiivisena):
 
 ```
-python scripts/varmuuskopio.py ota                    # paikallinen kanta
-python scripts/varmuuskopio.py ota --lahde render     # Renderin kanta
+python scripts/varmuuskopio.py ota                    # kopio ja palautuskoe
 python scripts/varmuuskopio.py koe                    # uusimman kopion palautuskoe
 ```
 
-`--lahde render` kysyy osoitteen: Render → `ajuri-kanta` → *Connect* →
-*External Database URL*. Osoitetta ei tallenneta.
+Skripti kopioi kannan, joka pyörii tämän koneen Docker Composessa
+(`db`-kontti).
 
 ## Milloin
 
@@ -60,32 +59,15 @@ uudella kannalla:
 Vaiheet 4 ja 5 tehdään ennen kuin muut pääsevät sovellukseen. Pidä siksi
 poistopyynnöistä listaa, jossa on päivä ja id mutta ei nimeä.
 
-Skripti ei palauta suoraan Renderin kantaan. Sieltä otetun kopion saa auki
-paikallisesti yllä olevalla komennolla.
-
 ## Henkilötiedot ja säilytys
 
 - Kopiossa on kaikki kannan henkilötiedot. Se salataan (AES-256, gpg), eikä
   salaamatonta versiota kirjoiteta levylle.
 - Skripti kieltäytyy tallentamasta git-repon sisään, koska repo on julkinen.
   Älä lataa kopioita GitHubiin edes salattuina.
-- **Kopiot säilyvät 14 päivää.** Onnistunut `ota` poistaa saman lähteen
-  vanhemmat kopiot. Jos uusia ei oteta, vanhat jäävät, joten poista ne itse
+- **Kopiot säilyvät 14 päivää.** Onnistunut `ota` poistaa vanhemmat
+  kopiot. Jos uusia ei oteta, vanhat jäävät, joten poista ne itse
   tuotannon päätyttyä. Sama koskee muualle siirrettyjä kopioita.
 - Anonymisointi ei ulotu kopioihin. Anonymisoitu tieto katoaa niistä
   viimeistään, kun kopio vanhenee. Kirjaa 14 päivää
   [tietosuojaselosteen](tietosuojaseloste-pohja.md) kohtaan 8.
-
-## Renderin omat kopiot
-
-Tilanne 22.12.2026, ks. <https://render.com/docs/free> ja
-<https://render.com/articles/how-to-backup-and-restore-postgresql-databases>.
-
-| Taso | Mitä saa |
-|---|---|
-| Ilmainen (nyt) | Ei varmuuskopioita. Kanta vanhenee 30 päivässä ja poistetaan 14 päivää sen jälkeen. |
-| Maksullinen kanta | Palautus mihin tahansa hetkeen viimeisen 3 päivän ajalta (Hobby) tai 7 päivän ajalta (Pro). |
-
-Ilmainen taso sopii vain demoon. Ennen oikeiden ihmisten tietoja tarvitaan
-maksullinen kanta, ja oma kopio kannattaa ottaa silti: Renderin kopiot
-katoavat, jos tili tai kanta poistetaan.

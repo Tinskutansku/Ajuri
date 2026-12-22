@@ -50,8 +50,8 @@ def kontti(monkeypatch):
 
 
 def test_ota_tekee_kopion_ja_poistaa_koekannan(tmp_path, kontti):
-    valmis = vk.ota(tmp_path, "paikallinen", vk.Yhteys(kanta="ajuri"), "s" * 14, NYT)
-    assert valmis.name == "ajuri-paikallinen-2026-12-22_120000.dump.gpg"
+    valmis = vk.ota(tmp_path, vk.Yhteys(kanta="ajuri"), "s" * 14, NYT)
+    assert valmis.name == "ajuri-2026-12-22_120000.dump.gpg"
     assert list(tmp_path.iterdir()) == [valmis]
     skripti, syote = kontti.ajot[-1]
     assert skripti == vk._POISTA_KANTA
@@ -61,20 +61,20 @@ def test_ota_tekee_kopion_ja_poistaa_koekannan(tmp_path, kontti):
 def test_eroava_sisalto_hylkaa_kopion(tmp_path, kontti):
     kontti.palautettu = {**SISALTO, "henkilo": (3, "eri")}
     with pytest.raises(vk.KopioVirhe, match="henkilo"):
-        vk.ota(tmp_path, "paikallinen", vk.Yhteys(kanta="ajuri"), "s" * 14, NYT)
+        vk.ota(tmp_path, vk.Yhteys(kanta="ajuri"), "s" * 14, NYT)
     assert list(tmp_path.iterdir()) == []
 
 
 def test_puuttuva_taulu_hylkaa_kopion(tmp_path, kontti):
     kontti.palautettu = {"alembic_version": (1, "a")}
     with pytest.raises(vk.KopioVirhe, match="henkilo"):
-        vk.ota(tmp_path, "paikallinen", vk.Yhteys(kanta="ajuri"), "s" * 14, NYT)
+        vk.ota(tmp_path, vk.Yhteys(kanta="ajuri"), "s" * 14, NYT)
 
 
 def test_epaonnistunut_palautus_poistaa_vain_koekannan(tmp_path, kontti):
     kontti.palautusvirhe = True
     with pytest.raises(vk.KopioVirhe):
-        vk.ota(tmp_path, "paikallinen", vk.Yhteys(kanta="ajuri"), "s" * 14, NYT)
+        vk.ota(tmp_path, vk.Yhteys(kanta="ajuri"), "s" * 14, NYT)
     poistot = [s for skripti, s in kontti.ajot if skripti == vk._POISTA_KANTA]
     assert poistot and all(b"palautuskoe_" in s for s in poistot)
     assert list(tmp_path.iterdir()) == []
@@ -93,25 +93,20 @@ def test_palauta_ei_poista_olemassa_olevaa_kantaa(tmp_path, monkeypatch):
     assert ajot == [vk._LUO_KANTA]
 
 
-def test_siivous_poistaa_vain_saman_lahteen_vanhat(tmp_path, capsys):
-    vanha = "ajuri-paikallinen-2026-12-08_115959.dump.gpg"
-    rajalla = "ajuri-paikallinen-2026-12-08_120000.dump.gpg"
-    render = "ajuri-render-2026-11-01_120000.dump.gpg"
-    _tee(tmp_path, vanha, rajalla, render, "muistiinpanot.txt", "ajuri-vanha.dump.gpg")
-    vk.siivoa(tmp_path, "paikallinen", NYT)
+def test_siivous_poistaa_vain_vanhentuneet_kopiot(tmp_path):
+    vanha = "ajuri-2026-12-08_115959.dump.gpg"
+    rajalla = "ajuri-2026-12-08_120000.dump.gpg"
+    _tee(tmp_path, vanha, rajalla, "muistiinpanot.txt", "ajuri-vanha.dump.gpg")
+    vk.siivoa(tmp_path, NYT)
     assert {p.name for p in tmp_path.iterdir()} == {
-        rajalla, render, "muistiinpanot.txt", "ajuri-vanha.dump.gpg",
+        rajalla, "muistiinpanot.txt", "ajuri-vanha.dump.gpg",
     }
-    assert render in capsys.readouterr().out
 
 
 def test_kopiot_jarjestetaan_ottoajan_mukaan(tmp_path):
-    _tee(
-        tmp_path,
-        "ajuri-render-2026-12-01_120000.dump.gpg",
-        "ajuri-paikallinen-2026-12-20_120000.dump.gpg",
-    )
-    assert vk.kopiot(tmp_path)[-1].name.startswith("ajuri-paikallinen")
+    uusi, vanha = "ajuri-2026-12-20_120000.dump.gpg", "ajuri-2026-12-01_120000.dump.gpg"
+    _tee(tmp_path, uusi, vanha)
+    assert [p.name for p in vk.kopiot(tmp_path)] == [vanha, uusi]
 
 
 def test_kansio_ei_saa_olla_repossa(tmp_path):
@@ -120,18 +115,6 @@ def test_kansio_ei_saa_olla_repossa(tmp_path):
     (tmp_path / ".git").mkdir()
     with pytest.raises(vk.KopioVirhe, match="git"):
         vk.tarkista_kansio(tmp_path / "a" / "b")
-
-
-def test_lue_url():
-    y = vk.lue_url("postgresql://ajuri:s%40la@dpg-x.frankfurt-postgres.render.com/ajuri_ab?ssl=require")
-    assert y == vk.Yhteys("dpg-x.frankfurt-postgres.render.com", "5432", "ajuri", "s@la", "ajuri_ab")
-
-
-@pytest.mark.parametrize("url", ["https://a:b@c/d", "postgresql://c/d", "postgresql://a:b@c"])
-def test_lue_url_hylkaa_puutteellisen(url):
-    with pytest.raises(vk.KopioVirhe) as e:
-        vk.lue_url(url)
-    assert "a:b" not in str(e.value)
 
 
 @pytest.mark.parametrize("url_kanta, ok", [("ajuri", True), ("toinen", False)])
