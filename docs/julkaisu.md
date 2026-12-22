@@ -1,5 +1,9 @@
 # Julkaisu Renderiin (demo)
 
+**Tila (22.12.2026): ei vielä julkaistu.** Asetukset ovat valmiina, ja Tanja
+tekee alla olevat askeleet myöhemmin. Lisää julkaisun jälkeen demon osoite
+README:hen ja päivitä tila tähän, tuotekarttaan ja ROADMAPin kohtaan M1.
+
 AJURI julkaistaan demoksi Renderin ilmaiselle tasolle `render.yaml`-
 blueprintilla. Blueprint luo kolme osaa:
 

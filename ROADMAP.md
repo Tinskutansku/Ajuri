@@ -145,6 +145,8 @@ ympäristömuuttujat, käynnistyskomennot). Tanja luo itse tilin ja asettaa
 salaisuudet; Claude ei koske niihin.
 
 ### M1 `[x]` Render-julkaisu
+- **Tila 22.12.2026:** asetukset ja ohje ovat valmiit, mutta demoa ei ole
+  vielä julkaistu. Tanja julkaisee itse myöhemmin, ei yöajon tehtävä.
 - `render.yaml`: backend (Docker), frontend (static site), Render Postgres
 - Backend ajaa `alembic upgrade head` ennen käynnistystä
 - `VITE_API_BASE` frontin buildiin, `CORS_ORIGINS` backendille
