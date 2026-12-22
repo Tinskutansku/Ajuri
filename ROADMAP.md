@@ -138,7 +138,7 @@ koneen kaikkiin verkkoliitäntöihin.
   miksi päivitys ei onnistu
 - **Valmis kun:** job ajautuu PR:ssä ja tulos näkyy
 
-### L5 `[ ]` Tunnusten sulkeminen ja salasanan vaihto
+### L5 `[PR #75]` Tunnusten sulkeminen ja salasanan vaihto
 Tanjan pyyntö 22.12. tietoturvatarkistuksen jälkeen: poistettu kuski pääsi
 yhä kirjautumaan, eikä salasanaa voinut vaihtaa.
 - Rekisteristä poistetun kuskin tunnus lakkaa toimimasta heti
