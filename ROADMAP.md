@@ -672,7 +672,7 @@ keikkoja ikkunan sisällä, ja shuttle näkyy ajolistassa.
 Tanja pyysi 22.12. tietoturvatarkistuksen jälkeen. Vaaditaan ennen kuin
 AJURIssa on oikeiden ihmisten tietoja.
 
-### VK1 `[ ]` Salattu varmuuskopio ja palautuskoe
+### VK1 `[PR #76]` Salattu varmuuskopio ja palautuskoe
 - `scripts/varmuuskopio.py`: `ota`, `koe`, `palauta`. Ohje
   `docs/varmuuskopiot.md`.
 - Ei uusia riippuvuuksia, ei skeema-, CI- eikä julkaisumuutoksia
