@@ -1,11 +1,14 @@
 """Kirjautuminen: salasanojen hashays (argon2) ja JWT-tokenit (HS256).
 
-Token sisältää käyttäjä-id:n (`sub`), roolin ja tuotanto-id:n. Reitit
+Token sisältää käyttäjä-id:n (`sub`), roolin, tuotanto-id:n ja tunnisteen
+siitä, millä salasanalla se on myönnetty (`versio`). Reitit
 lukevat sen `app/rooli.py`:n dependencyjen kautta.
 """
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
@@ -17,6 +20,9 @@ from app.config import settings
 from app.models import Kayttaja, KayttajaRooli
 
 ALGORITMI = "HS256"
+
+# Uuden salasanan vähimmäispituus (luonti, vaihto ja komentorivityökalut).
+SALASANAN_MIN_PITUUS = 10
 
 _hasher = PasswordHasher()
 
@@ -46,11 +52,22 @@ def tarvitseeko_uudelleenhashin(salasana_hash: str) -> bool:
     return _hasher.check_needs_rehash(salasana_hash)
 
 
+def tunnuksen_versio(kayttaja: Kayttaja) -> str:
+    """Tunniste, joka muuttuu, kun salasana vaihtuu. Tokenissa oleva vanha
+    tunniste ei enää täsmää, joten salasanan vaihto katkaisee kaikki muut
+    istunnot heti. HMAC salaisella avaimella: tokenista ei voi päätellä
+    hashista mitään, eikä kantaan tarvita uutta saraketta."""
+    return hmac.new(
+        settings.jwt_secret.encode(), (kayttaja.salasana_hash or "").encode(), hashlib.sha256
+    ).hexdigest()[:32]
+
+
 @dataclass(frozen=True)
 class TokenSisalto:
     kayttaja_id: int
     rooli: KayttajaRooli
     tuotanto_id: int
+    versio: str
 
 
 def luo_token(kayttaja: Kayttaja, *, nyt: datetime | None = None) -> str:
@@ -59,6 +76,7 @@ def luo_token(kayttaja: Kayttaja, *, nyt: datetime | None = None) -> str:
         "sub": str(kayttaja.id),  # JWT-standardi: sub on merkkijono
         "rooli": kayttaja.rooli.value,
         "tuotanto_id": kayttaja.tuotanto_id,
+        "versio": tunnuksen_versio(kayttaja),
         "iat": nyt,
         "exp": nyt + timedelta(hours=settings.jwt_voimassa_h),
     }
@@ -81,6 +99,7 @@ def pura_token(token: str) -> TokenSisalto:
             kayttaja_id=int(payload["sub"]),
             rooli=KayttajaRooli(payload["rooli"]),
             tuotanto_id=int(payload["tuotanto_id"]),
+            versio=str(payload["versio"]),
         )
     except (jwt.PyJWTError, KeyError, ValueError, TypeError) as e:
         raise VirheellinenToken(str(e)) from e

@@ -4,6 +4,8 @@ Rajoitetut reitit:
 
 - `POST /auth/kirjaudu`: IP-osoitteen mukaan (käyttäjää ei vielä tiedetä).
   Hidastaa salasanojen arvailua.
+- `POST /auth/salasana`: kirjautuneen käyttäjän mukaan, sama raja kuin
+  kirjautumisella. Nykyistä salasanaa ei voi arvailla varastetulla istunnolla.
 - `GET /osoitteet/ehdota`: kirjautuneen käyttäjän mukaan. Photonin reilun
   käytön periaate: yksi käyttäjä ei saa tukkia julkista palvelua.
 - `POST /paivat/{id}/optimoi`: kirjautuneen käyttäjän mukaan. Yksi kutsu

@@ -1,4 +1,5 @@
-"""Kirjautuminen: POST /auth/kirjaudu, GET /auth/mina ja demotila
+"""Kirjautuminen: POST /auth/kirjaudu, GET /auth/mina, salasanan vaihto
+(POST /auth/salasana) ja demotila
 (GET /auth/demo, POST /auth/demo).
 
 Tokenin tarkistus (`kirjautunut_kayttaja`) on `app/rooli.py`:ssä, koska
@@ -20,13 +21,14 @@ from app.auth import (
 from app.config import settings
 from app.database import get_db
 from app.models import Kayttaja, KayttajaRooli
-from app.rajoitukset import asiakkaan_ip, limiter, raja_kirjautuminen
-from app.rooli import kirjautunut_kayttaja
+from app.rajoitukset import asiakkaan_ip, kayttajan_avain, limiter, raja_kirjautuminen
+from app.rooli import kirjautunut_kayttaja, tunnus_kaytossa
 from app.schemas import (
     DemoKirjautumisPyynto,
     DemoTila,
     KayttajaRead,
     KirjautumisPyynto,
+    SalasananVaihto,
     TokenVastaus,
 )
 from app.seed import DEMOKAYTTAJAT
@@ -36,6 +38,10 @@ router = APIRouter(prefix="/auth", tags=["kirjautuminen"])
 # Sama viesti kaikille epäonnistumisille: ei paljasteta, oliko email
 # tuntematon, salasana väärä vai käyttäjä passivoitu.
 VAARA_TUNNUS = "Väärä sähköposti tai salasana."
+
+VAARA_NYKYINEN = "Nykyinen salasana on väärin."
+SAMA_SALASANA = "Uuden salasanan pitää olla eri kuin nykyinen."
+DEMOTUNNUSTA_EI_VOI_MUUTTAA = "Demotunnuksen salasanaa ei voi vaihtaa."
 
 
 @router.post("/kirjaudu", response_model=TokenVastaus)
@@ -54,7 +60,7 @@ async def kirjaudu(
     # Salasana tarkistetaan aina (myös tuntemattomalle emailille), jotta
     # vastausaika ei paljasta, onko tunnus olemassa.
     oikein = tarkista_salasana(kayttaja.salasana_hash if kayttaja else None, pyynto.salasana)
-    if kayttaja is None or not oikein or not kayttaja.aktiivinen:
+    if kayttaja is None or not oikein or not await tunnus_kaytossa(db, kayttaja):
         raise HTTPException(status_code=401, detail=VAARA_TUNNUS)
 
     if tarvitseeko_uudelleenhashin(kayttaja.salasana_hash):
@@ -68,7 +74,10 @@ async def _token_vastaus(db: AsyncSession, kayttaja: Kayttaja) -> TokenVastaus:
     kayttaja.viimeksi_kirjautunut = datetime.now(UTC).replace(tzinfo=None)
     await db.commit()
     await db.refresh(kayttaja)
+    return _token(kayttaja)
 
+
+def _token(kayttaja: Kayttaja) -> TokenVastaus:
     return TokenVastaus(
         access_token=luo_token(kayttaja),
         voimassa_s=settings.jwt_voimassa_h * 3600,
@@ -79,6 +88,32 @@ async def _token_vastaus(db: AsyncSession, kayttaja: Kayttaja) -> TokenVastaus:
 @router.get("/mina", response_model=KayttajaRead)
 async def mina(kayttaja: Kayttaja = Depends(kirjautunut_kayttaja)):
     return kayttaja
+
+
+@router.post("/salasana", response_model=TokenVastaus)
+# Käyttäjän mukaan: varastetulla istunnolla ei voi arvailla nykyistä salasanaa.
+@limiter.limit(raja_kirjautuminen, key_func=kayttajan_avain)
+async def vaihda_salasana(
+    request: Request,  # slowapi tarvitsee pyynnön
+    pyynto: SalasananVaihto,
+    db: AsyncSession = Depends(get_db),
+    kayttaja: Kayttaja = Depends(kirjautunut_kayttaja),
+):
+    """Kirjautunut käyttäjä (mikä tahansa rooli) vaihtaa oman salasanansa.
+    Kaikki aiemmat tokenit lakkaavat toimimasta, ja vastauksessa on uusi,
+    jolla tämä istunto jatkuu. Väärä nykyinen salasana on 400 eikä 401,
+    koska istunto on yhä voimassa."""
+    if settings.demo and kayttaja.email in _DEMO_EMAILIT.values():
+        # Demotunnukset ovat julkisia: yksi kävijä ei saa lukita muita ulos.
+        raise HTTPException(status_code=403, detail=DEMOTUNNUSTA_EI_VOI_MUUTTAA)
+    if not tarkista_salasana(kayttaja.salasana_hash, pyynto.nykyinen):
+        raise HTTPException(status_code=400, detail=VAARA_NYKYINEN)
+    if pyynto.uusi == pyynto.nykyinen:
+        raise HTTPException(status_code=400, detail=SAMA_SALASANA)
+    kayttaja.salasana_hash = hashaa_salasana(pyynto.uusi)
+    await db.commit()
+    await db.refresh(kayttaja)
+    return _token(kayttaja)
 
 
 # ---------------------------------------------------------------------------
@@ -99,7 +134,7 @@ async def _demokayttaja(db: AsyncSession, rooli: KayttajaRooli) -> Kayttaja | No
     kayttaja = (
         await db.execute(select(Kayttaja).where(Kayttaja.email == _DEMO_EMAILIT[rooli]))
     ).scalar_one_or_none()
-    return kayttaja if kayttaja is not None and kayttaja.aktiivinen else None
+    return kayttaja if kayttaja is not None and await tunnus_kaytossa(db, kayttaja) else None
 
 
 @router.get("/demo", response_model=DemoTila)

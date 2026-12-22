@@ -250,6 +250,8 @@ async def seed(db: AsyncSession) -> tuple[Tuotanto, Kuvauspaiva]:
     kuski1 = await upsert(
         db, Kuski, tuotanto_id=tuotanto.id, nimi="Kuski 1",
         defaults={
+            # Demokuskin tunnus toimii vain, kun Kuski 1 on rekisterissä.
+            "aktiivinen": True,
             "sopimus": SopimusTyyppi.KUUKAUSI,
             "koti_osoite": KOTI_KUSKI1[0], "koti_lat": KOTI_KUSKI1[1], "koti_lon": KOTI_KUSKI1[2],
         },

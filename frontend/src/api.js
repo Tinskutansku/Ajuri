@@ -82,6 +82,10 @@ export function haeDemoTila() {
 export function kirjauduDemoon(rooli) {
   return pyyda("/auth/demo", { method: "POST", body: JSON.stringify({ rooli }) });
 }
+// Vastaus kuin kirjaudu():lla: uusi token, koska vaihto mitätöi vanhat.
+export function vaihdaSalasana(nykyinen, uusi) {
+  return pyyda("/auth/salasana", { method: "POST", body: JSON.stringify({ nykyinen, uusi }) });
+}
 export function haeMina() {
   return pyyda("/auth/mina");
 }

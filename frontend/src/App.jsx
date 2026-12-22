@@ -10,6 +10,7 @@ import {
   voiMuokata,
 } from "./istunto.js";
 import Kirjautuminen from "./Kirjautuminen.jsx";
+import SalasananVaihto from "./SalasananVaihto.jsx";
 import Rekisteri from "./Rekisteri.jsx";
 import Pohjatiedot from "./Pohjatiedot.jsx";
 import Tehtavat from "./Tehtavat.jsx";
@@ -33,12 +34,14 @@ const TABS = [
 export default function App() {
   const [kayttaja, setKayttaja] = useState(() => haeIstunto()?.kayttaja ?? null);
   const [ilmoitus, setIlmoitus] = useState(null);
+  const [vaihtoAuki, setVaihtoAuki] = useState(false);
   const [tab, setTab] = useState(() => (voiMuokata(haeIstunto()?.kayttaja) ? "rekisteri" : "optimointi"));
 
   // Mikä tahansa 401 tokenin kanssa (api.js) palauttaa kirjautumissivulle.
   useEffect(() => {
     asetaVanhenemisKasittelija(() => {
       setKayttaja(null);
+      setVaihtoAuki(false);
       setIlmoitus("Istunto vanheni. Kirjaudu uudelleen.");
     });
     return () => asetaVanhenemisKasittelija(null);
@@ -67,6 +70,7 @@ export default function App() {
   const kirjauduUlos = () => {
     tyhjennaIstunto();
     setKayttaja(null);
+    setVaihtoAuki(false);
     setIlmoitus("Kirjauduit ulos.");
   };
 
@@ -97,6 +101,9 @@ export default function App() {
                   {ROOLI_NIMI[kayttaja.rooli] ?? kayttaja.rooli}
                 </span>
               </span>
+              <Nappi variant="ghost" onClick={() => setVaihtoAuki((auki) => !auki)} style={{ fontSize: 12, padding: "6px 14px" }}>
+                Vaihda salasana
+              </Nappi>
               <Nappi variant="ghost" onClick={kirjauduUlos} style={{ fontSize: 12, padding: "6px 14px" }}>
                 Kirjaudu ulos
               </Nappi>
@@ -109,6 +116,12 @@ export default function App() {
         <main style={{ maxWidth: 900, margin: "0 auto", padding: "28px 16px 0" }}>
           <Kirjautuminen onKirjautunut={kirjautunut} ilmoitus={ilmoitus} />
         </main>
+      )}
+
+      {kayttaja && vaihtoAuki && (
+        <div style={{ maxWidth: 900, margin: "0 auto", padding: "20px 16px 0" }}>
+          <SalasananVaihto email={kayttaja.email} onSulje={() => setVaihtoAuki(false)} />
+        </div>
       )}
 
       {kayttaja && !muokkaaja && (

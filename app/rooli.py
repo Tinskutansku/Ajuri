@@ -18,13 +18,15 @@ FastAPI välimuistittaa dependencyt pyynnön sisällä, joten käyttäjä
 haetaan kannasta vain kerran, vaikka reitti käyttäisi useampaa näistä.
 """
 
+import hmac
+
 from fastapi import Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth import VirheellinenToken, pura_token
+from app.auth import VirheellinenToken, pura_token, tunnuksen_versio
 from app.database import get_db
-from app.models import Kayttaja, KayttajaRooli
+from app.models import Kayttaja, KayttajaRooli, Kuski
 
 EI_KIRJAUTUNUT = "Kirjautuminen puuttuu tai istunto on vanhentunut."
 EI_OIKEUTTA_MUOKATA = "Kuski-roolilla ei voi muokata tietoja."
@@ -50,6 +52,19 @@ def _ei_kirjautunut() -> HTTPException:
     )
 
 
+async def tunnus_kaytossa(db: AsyncSession, kayttaja: Kayttaja) -> bool:
+    """Saako tunnuksella kirjautua. Passivoitu tunnus ei kelpaa, eikä
+    kuskin tunnus, jonka kuski on poistettu rekisteristä (ROADMAP L5).
+    Tila luetaan kuskiriviltä eikä kopioida tunnukselle, joten sääntö
+    koskee myös aiemmin poistettuja kuskeja."""
+    if not kayttaja.aktiivinen:
+        return False
+    if kayttaja.rooli != KayttajaRooli.KUSKI or kayttaja.kuski_id is None:
+        return True
+    kuski = await db.get(Kuski, kayttaja.kuski_id)
+    return kuski is not None and kuski.aktiivinen
+
+
 async def kirjautunut_kayttaja(
     tunnus: HTTPAuthorizationCredentials | None = Depends(_bearer),
     db: AsyncSession = Depends(get_db),
@@ -62,13 +77,17 @@ async def kirjautunut_kayttaja(
     except VirheellinenToken:
         raise _ei_kirjautunut()
     kayttaja = await db.get(Kayttaja, sisalto.kayttaja_id)
-    # Passivoitu käyttäjä menettää pääsyn heti, vaikka token olisi voimassa.
-    if kayttaja is None or not kayttaja.aktiivinen:
+    # Passivoitu käyttäjä ja poistettu kuski menettävät pääsyn heti, vaikka
+    # token olisi voimassa.
+    if kayttaja is None or not await tunnus_kaytossa(db, kayttaja):
         raise _ei_kirjautunut()
     # Tuotanto ja rooli tokenista. Jos käyttäjän rooli tai tuotanto on
     # vaihdettu kannassa tokenin myöntämisen jälkeen, vanha token ei enää
     # kelpaa: käyttäjä kirjautuu uudelleen ja saa ajantasaisen tokenin.
     if sisalto.tuotanto_id != kayttaja.tuotanto_id or sisalto.rooli != kayttaja.rooli:
+        raise _ei_kirjautunut()
+    # Salasana on vaihdettu tokenin myöntämisen jälkeen (ROADMAP L5).
+    if not hmac.compare_digest(sisalto.versio.encode(), tunnuksen_versio(kayttaja).encode()):
         raise _ei_kirjautunut()
     return kayttaja
 

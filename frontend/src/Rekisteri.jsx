@@ -248,6 +248,7 @@ export default function Rekisteri() {
       setVirhe(e.message);
       return;
     }
+    viesti += " Jos hänellä on tunnus Ajuriin, se lakkaa toimimasta heti.";
     if (!window.confirm(viesti)) return;
     try {
       await api.poistaKuski(k.id);
