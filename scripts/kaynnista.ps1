@@ -99,9 +99,36 @@ function DockerValmis {
     return $tulos
 }
 
+function KirjastotAjanTasalla($lista, $merkki) {
+    # Merkki on kopio kirjastoluettelosta viime onnistuneen asennuksen
+    # jäljiltä. Jos git pull toi uuden luettelon, ne eroavat.
+    if (-not (Test-Path $merkki)) { return $false }
+    return ((Get-Content $lista -Raw) -ceq (Get-Content $merkki -Raw))
+}
+
 $Python = Join-Path $Juuri "venv\Scripts\python.exe"
 if (-not (Test-Path $Python)) {
     Virhe "venv puuttuu. Aja kerran: python -m venv venv ; venv\Scripts\pip install -r requirements.txt"
+}
+
+# --- 0. Python-kirjastot ---
+# Ennen migraatioita, koska nekin tarvitsevat kirjastot. Merkki on venvin
+# sisällä: jos venv luodaan uudelleen, kirjastot asennetaan uudelleen.
+Vaihe "Python-kirjastot"
+$PyLista = Join-Path $Juuri "requirements.txt"
+$PyMerkki = Join-Path $Juuri "venv\ajuri-asennettu-requirements.txt"
+if (KirjastotAjanTasalla $PyLista $PyMerkki) {
+    Ok "Kirjastot ovat ajan tasalla"
+} elseif (PorttiKaytossa 8000) {
+    # Windows lukitsee käynnissä olevan backendin tiedostot.
+    Write-Host "    Kirjastoja ei tarkistettu, koska backend on jo päällä." -ForegroundColor Yellow
+    Write-Host "    Jos jokin ei toimi: 'Sammuta AJURI.cmd' ja käynnistä uudelleen." -ForegroundColor Yellow
+} else {
+    Write-Host "    Asennetaan puuttuvat kirjastot (voi kestää muutaman minuutin)..."
+    & $Python -m pip install --disable-pip-version-check -r $PyLista
+    if ($LASTEXITCODE -ne 0) { Virhe "Python-kirjastojen asennus epäonnistui. Tarkista nettiyhteys ja aja uudelleen." }
+    Copy-Item $PyLista $PyMerkki -Force
+    Ok "Kirjastot asennettu"
 }
 
 # --- 1. Docker Desktop ---
@@ -160,13 +187,22 @@ if (PorttiKaytossa 8000) {
 # --- 5. Frontti omaan ikkunaan ---
 Vaihe "Frontti (http://localhost:5173)"
 $Frontend = Join-Path $Juuri "frontend"
-if (-not (Test-Path (Join-Path $Frontend "node_modules"))) {
-    Write-Host "    node_modules puuttuu, ajetaan npm install..."
+$JsLista = Join-Path $Frontend "package-lock.json"
+$JsMerkki = Join-Path $Frontend "node_modules\ajuri-asennettu-package-lock.json"
+if (KirjastotAjanTasalla $JsLista $JsMerkki) {
+    Ok "Kirjastot ovat ajan tasalla"
+} elseif (PorttiKaytossa 5173) {
+    Write-Host "    Kirjastoja ei tarkistettu, koska frontti on jo päällä." -ForegroundColor Yellow
+    Write-Host "    Jos jokin ei toimi: 'Sammuta AJURI.cmd' ja käynnistä uudelleen." -ForegroundColor Yellow
+} else {
+    Write-Host "    Asennetaan puuttuvat kirjastot (voi kestää muutaman minuutin)..."
     Push-Location $Frontend
     npm install
     $npmOk = ($LASTEXITCODE -eq 0)
     Pop-Location
-    if (-not $npmOk) { Virhe "npm install epäonnistui." }
+    if (-not $npmOk) { Virhe "npm install epäonnistui. Tarkista nettiyhteys ja aja uudelleen." }
+    Copy-Item $JsLista $JsMerkki -Force
+    Ok "Kirjastot asennettu"
 }
 if (PorttiKaytossa 5173) {
     Ok "Portti 5173 on jo käytössä - frontti on ilmeisesti jo päällä, ei käynnistetä uudelleen"

@@ -7,6 +7,11 @@ kaiken alla kuvatun yhdellä kertaa: käynnistää Docker Desktopin tarvittaessa
 nostaa tietokannan, ajaa migraatiot, avaa backendin ja frontin omiin
 ikkunoihinsa ("AJURI backend", "AJURI frontti") ja avaa selaimen.
 
+Jos `git pull` toi koodin, joka tarvitsee uusia kirjastoja, käynnistys
+asentaa ne itse (`pip install` ja `npm install`). Se vaatii nettiyhteyden.
+Sammuta AJURI ennen `git pull`ia: kirjastoja ei asenneta, jos AJURI on jo
+päällä.
+
 Sammutus: tuplaklikkaa **`Sammuta AJURI.cmd`** (data säilyy).
 
 Demodatan kanssa: aja projektin juuressa PowerShellissä
@@ -143,6 +148,7 @@ git push
 | `failed to connect to the docker API` | Docker Desktop ei ole käynnissä |
 | `alembic`/`pytest` not recognized | venv ei aktiivinen → `venv\Scripts\activate` |
 | `ModuleNotFoundError: No module named 'app'` | Olet väärässä kansiossa → backend ajetaan **juuresta**, ei frontendistä |
+| `ModuleNotFoundError: No module named` + muu nimi | Kirjasto puuttuu → `Sammuta AJURI.cmd` ja `Käynnistä AJURI.cmd`, tai käsin `venv\Scripts\python.exe -m pip install -r requirements.txt` |
 | Frontti: "Failed to fetch" | Backend ei pyöri, TAI Vite meni väärään porttiin (CORS) |
 | `The token '&&' is not a valid statement separator` | PowerShell 5.1 ei tue `&&` → aja komennot erikseen tai käytä `;` |
 | `curl -H` ei toimi | PowerShellin `curl` on eri komento → käytä `curl.exe` |
