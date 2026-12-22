@@ -1,6 +1,7 @@
 # AJURI — Tuotekartta
 
-Tilanne (15.12.2026): V1 on valmis ja julkaistu demoksi Renderiin.
+Tilanne (22.12.2026): V1 on valmis. Demoa ei ole vielä julkaistu, mutta
+Render-julkaisu on valmisteltu ([julkaisu.md](julkaisu.md)).
 Backend (FastAPI, OR-Tools-optimoija, versiointi, roolinäkyvyys,
 geokoodaus) ja frontin neljä välilehteä (**Rekisteri**, **Pohjatiedot**,
 **Tehtävät**, **Optimointi**) ovat käytössä, samoin osoite-ehdotukset,
@@ -12,7 +13,7 @@ Niiden jälkeen on tehty (ROADMAPin vaiheet K–T ja Y):
   käyttäjä näkee vain oman tuotantonsa datan
 - **Kovennukset (L):** prod-asetusten tarkistus, turvaotsakkeet,
   pyyntörajoitukset, syötteiden rajat, haavoittuvuusskannaus CI:ssä
-- **Demojulkaisu (M):** Render-blueprint, "Kokeile demoa" -napit,
+- **Demojulkaisun valmistelu (M):** Render-blueprint, "Kokeile demoa" -napit,
   README ja arkkitehtuurikuvaus
 - **Kuskin mobiilinäkymä (N, V2 #1):** kuski näkee vain omat keikkansa
   julkaistusta versiosta ja kuittaa ne "Kyydissä" / "Perillä"

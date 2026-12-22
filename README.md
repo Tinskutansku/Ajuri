@@ -8,10 +8,8 @@ uudestaan useita kertoja päivässä kun joku sairastuu, lento myöhästyy tai
 kuvausjärjestys muuttuu. Ajuri tekee saman laskennan sekunneissa ja
 tallentaa jokaisen version, jotta muutoksen voi jäljittää.
 
-**Kokeile:** [ajuri.onrender.com](https://ajuri.onrender.com) — valitse
-kirjautumissivulta "Kokeile demoa". Demo pyörii Renderin ilmaisella
-tasolla, joten ensimmäinen avaus voi kestää noin minuutin, kun palvelin
-herää.
+**Demo:** julkista demoa ei ole vielä julkaistu. Sovelluksen voi ajaa
+omalla koneella ([käynnistysohje](docs/ajuri-kaynnistys.md)).
 
 **Lue lisää:** [arkkitehtuuri](docs/arkkitehtuuri.md) ·
 [optimoijan speksi](docs/optimoija-spec.md) ·
@@ -272,7 +270,7 @@ on "Kokeile demoa" -napit (Tuotantona, Kuskina), jotka kirjautuvat yllä
 oleviksi demokäyttäjiksi ilman salasanaa (`GET /auth/demo`,
 `POST /auth/demo`). Napit näkyvät vain, jos seed on ajettu. Oletus on
 `DEMO=false`, jolloin nappeja ei ole ja `POST /auth/demo` vastaa 404.
-Renderin demojulkaisussa `DEMO=true` (ks. `docs/julkaisu.md`).
+`render.yaml` asettaa demojulkaisuun `DEMO=true` (ks. `docs/julkaisu.md`).
 
 ![Kirjautumissivu demonapeilla](docs/kuvakaappaukset/kirjautuminen-demo-levea.png)
 
@@ -441,8 +439,9 @@ python -m app.anonymisoi --kayttaja-id 3 --vahvista   # käyttäjätunnus
 
 ### Julkaisu (Render)
 
-`render.yaml` julkaisee backendin, frontin ja tietokannan Renderin ilmaiselle
-tasolle. Askeleet, salaisuudet ja ilmaisen tason rajat:
+Demoa ei ole vielä julkaistu, mutta asetukset ovat valmiina.
+`render.yaml` julkaisee backendin, frontin ja tietokannan Renderin
+ilmaiselle tasolle. Askeleet, salaisuudet ja ilmaisen tason rajat:
 [docs/julkaisu.md](docs/julkaisu.md). `DATABASE_URL` kelpaa myös muodossa
 `postgresql://...`, sovellus vaihtaa sen asyncpg-muotoon.
 
@@ -540,7 +539,7 @@ kirjoittaessa, soft delete kaikelle datalle, palveluaikabufferit,
 roolipohjainen kenttäsuodatus ja geokoodaus välimuisteineen.
 Lisäksi kirjautuminen (salasanat, JWT, tuotantokohtainen näkyvyys),
 kovennukset (prod-asetukset, pyyntörajoitukset, syötteiden rajat,
-haavoittuvuusskannaus CI:ssä), demojulkaisu Renderiin, kuskin oma
+haavoittuvuusskannaus CI:ssä), demojulkaisun valmistelu (Render), kuskin oma
 päivänäkymä puhelimelle (kuski näkee vain omat keikkansa ja kuittaa ne
 "Kyydissä" / "Perillä"), Excel-tuonti rekisteriin esikatseluineen,
 tietosuoja (anonymisointikomento, muistutus erääntyneistä tiedoista,
