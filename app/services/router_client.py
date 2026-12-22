@@ -7,6 +7,7 @@ from abc import ABC, abstractmethod
 import httpx
 
 from app.config import settings
+from app.services.verkkovirhe import virheen_kuvaus
 
 
 class RouterClient(ABC):
@@ -31,9 +32,14 @@ class OSRMRouterClient(RouterClient):
         koordinaatit = ";".join(f"{lon},{lat}" for lat, lon in pisteet)
         url = f"{self._base_url}/table/v1/driving/{koordinaatit}"
 
-        async with httpx.AsyncClient(timeout=30.0) as client:
-            vastaus = await client.get(url, params={"annotations": "duration,distance"})
-            vastaus.raise_for_status()
+        try:
+            async with httpx.AsyncClient(timeout=30.0) as client:
+                vastaus = await client.get(url, params={"annotations": "duration,distance"})
+                vastaus.raise_for_status()
+        except httpx.HTTPError as e:
+            # Alkuperäisen virheen URL:ssa on kotien koordinaatit, ja virhe
+            # päätyy lokiin tracebackin kanssa. `from None` jättää sen pois.
+            raise RuntimeError(f"OSRM-kutsu epäonnistui: {virheen_kuvaus(e)}") from None
 
         data = vastaus.json()
         if data.get("code") != "Ok":

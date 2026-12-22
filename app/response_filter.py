@@ -13,9 +13,16 @@ from app.models import Kayttaja, KayttajaRooli
 
 HENKILO_KUSKILTA_PIILOTETTAVAT = {"nouto_bufferi_min", "max_etuajassa_min"}
 KUSKI_KUSKILTA_PIILOTETTAVAT = {"pickup_bufferi_min", "tuntihinta_eur"}
+# P4: tuotannon oletustuntihinta ja taksihinnat ovat kustannustietoa.
+TUOTANTO_KUSKILTA_PIILOTETTAVAT = {
+    "tuntihinta_eur", "taksi_aloitus_eur", "taksi_eur_km", "taksi_eur_min",
+}
 # S2 (Tanjan päätös #58): vanhentuneisuus näkyy vain TUOTANTO- ja KOORDI-roolille.
 VANHENTUNUT_KUSKILTA_PIILOTETTAVAT = {"vanhentunut", "vanhentunut_syyt"}
-AJOLISTAVERSIO_KUSKILTA_PIILOTETTAVAT = {"kokonaiskustannus_eur"} | VANHENTUNUT_KUSKILTA_PIILOTETTAVAT
+# P4: kommentti on koordin vapaata tekstiä, jossa voi olla terveystieto.
+AJOLISTAVERSIO_KUSKILTA_PIILOTETTAVAT = {
+    "kokonaiskustannus_eur", "kommentti",
+} | VANHENTUNUT_KUSKILTA_PIILOTETTAVAT
 OPTIMOINNINTILA_KUSKILTA_PIILOTETTAVAT = VANHENTUNUT_KUSKILTA_PIILOTETTAVAT
 VERSIODIFF_KUSKILTA_PIILOTETTAVAT = {
     "kokonaiskustannus_a_eur",

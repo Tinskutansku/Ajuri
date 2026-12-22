@@ -129,7 +129,7 @@ vanhat ajolistat, versiodiffin ja tulostusversion.
 
 | Paikka | Mitä | Huomio |
 |---|---|---|
-| Palvelimen loki (Render) | Geokoodausvirhe (`app/services/geokoodaus_cache.py`) | Korjattu P2a:ssa: lokiin menee vain osoitteen pituus, ei osoitetta. Aiemmin osoite päätyi lokiin, kun geokoodaus kaatui. |
+| Palvelimen loki (Render) | Virhe osoitehaussa, geokoodauksessa tai reitityksessä | Korjattu P4:ssä: lokiin menee vain virheen tyyppi ja HTTP-koodi (`app/services/verkkovirhe.py`). P2a:n korjaus ei riittänyt, koska httpx:n virheviestissä on koko URL ja siinä osoite tai koordinaatit. |
 | Palvelimen loki (anonymisointi) | `Anonymisointi ajettu: ...` (`app/anonymisoi.py`) | Kirjanpito vahvistetuista ajoista. Vain id:t ja määrät, ei nimiä eikä osoitteita. |
 | Palvelimen loki (uvicorn access log) | IP-osoite ja pyynnön polku kyselyparametreineen | `GET /osoitteet/ehdota?q=...` → **kirjoitettu osoite päätyy access-lokiin**. Korjaus vaatii uvicornin lokiasetuksen muutoksen (deploy-asetus, ei esihyväksytty). |
 | Palvelimen loki (500-virheet) | `logger.exception` tracebackin kanssa | SQLAlchemyn virheviestit voivat sisältää SQL-parametreja, eli nimiä tai osoitteita. Vastaukseen ne eivät päädy (L1). |
@@ -154,7 +154,8 @@ Kaikki roolit näkevät vain oman tuotantonsa datan (K2).
 | Päivän henkilöt (`GET /paiva-henkilot`) | ✅ | ✅ | vain omat kyytiläiset sinä päivänä (P1b) |
 | Päivän kuskit, toteutuneet ajat (`GET /paiva-kuskit`) | ✅ | ✅ | ✅ (ei yhteystietoja) |
 | Ajolistaversiot ja keikat | ✅ | ✅ | vain julkaistut, vain omat keikat (N1) |
-| Kustannukset ja tuntihinnat | ✅ | ✅ | ❌ |
+| Kustannukset, tuntihinnat ja taksihinnat (myös tuotannon oletukset, P4) | ✅ | ✅ | ❌ |
+| Ajolistaversion kommentti (P4) | ✅ | ✅ | ❌ |
 | Käyttäjät | vain oma tunnus (`GET /auth/mina`) | sama | sama |
 
 "Oma kyytiläinen" = henkilö, jonka tehtävään kuskilla on keikka jossain
@@ -238,11 +239,13 @@ yhteystiedot.
 - `geokoodi`: poistetaan rivit, joiden osoitetta (normalisoituna) ei
   enää käytä mikään anonymisoimaton `henkilo.osoite`, `kuski.koti_osoite`,
   `lokaatio.osoite`, `tehtava.mista_osoite` tai `tehtava.mihin_osoite`.
-- `matka`: poistetaan rivit, joiden alku- tai loppupiste on
-  anonymisoidun rivin koordinaatti (pyöristettynä 4 desimaaliin) eikä
-  mikään anonymisoimaton henkilö, kuski, lokaatio tai tehtävä käytä samaa
-  pistettä (päätös 2A). Poistetut rivit haetaan OSRM:stä uudelleen, jos
+- `matka`: poistetaan rivit, joiden alku- tai loppupistettä (pyöristettynä
+  4 desimaaliin) ei enää käytä mikään anonymisoimaton henkilö, kuski,
+  lokaatio tai tehtävä (päätös 2A). Poistetut rivit haetaan OSRM:stä uudelleen, jos
   niitä tarvitaan.
+
+Siivous käy läpi koko välimuistin (P4), joten myös ennen anonymisointia
+vaihdetut ja väärin kirjoitetut osoitteet poistuvat seuraavassa ajossa.
 
 ### Vapaat tekstit (päätös 2A)
 
