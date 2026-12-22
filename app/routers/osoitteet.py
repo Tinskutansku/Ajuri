@@ -6,6 +6,7 @@ from pydantic import BaseModel
 
 from app.rajoitukset import kayttajan_avain, limiter, raja_osoite_ehdotukset
 from app.services.osoite_ehdottaja import OsoiteEhdottaja, get_osoite_ehdottaja
+from app.services.verkkovirhe import virheen_kuvaus
 
 logger = logging.getLogger(__name__)
 
@@ -33,7 +34,8 @@ async def ehdota_osoitteita(
     try:
         ehdotukset = await ehdottaja.ehdota(q.strip(), raja)
     except httpx.HTTPError as e:
-        logger.warning("Osoite-ehdotukset epäonnistuivat: %s", e)
+        # Ei virheen viestiä: siinä on URL, jossa on kirjoitettu osoite.
+        logger.warning("Osoite-ehdotukset epäonnistuivat: %s", virheen_kuvaus(e))
         raise HTTPException(
             status_code=503, detail="Osoitehaku ei ole juuri nyt käytettävissä, kirjoita osoite käsin"
         )

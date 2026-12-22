@@ -18,7 +18,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 
-from sqlalchemy import delete, func, or_, select, tuple_
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import (
@@ -104,11 +104,6 @@ class Yhteenveto:
     tuotannot: list[int] = field(default_factory=list)
     varoitukset: list[str] = field(default_factory=list)
 
-    # Ylikirjoitetut osoitteet ja pisteet. Välimuistien siivous (lopuksi)
-    # poistaa näitä vastaavat rivit, jos mikään muu rivi ei enää käytä niitä.
-    poistetut_osoitteet: set[str] = field(default_factory=set)
-    poistetut_pisteet: set[Piste] = field(default_factory=set)
-
     def on_tyhja(self) -> bool:
         return not (
             self.henkilot or self.kuskien_yhteystiedot or self.kuskien_nimet or self.kayttajat
@@ -169,7 +164,7 @@ async def _lokaatioiden_tunnisteet(db: AsyncSession, tuotanto_id: int) -> tuple[
 
 
 def _tyhjenna_tehtavan_paa(
-    tehtava: Tehtava, paa: str, lok_osoitteet: set[str], lok_pisteet: set[Piste], yv: Yhteenveto,
+    tehtava: Tehtava, paa: str, lok_osoitteet: set[str], lok_pisteet: set[Piste],
 ) -> bool:
     """Tyhjentää tehtävän toisen pään (`mista` tai `mihin`), ellei se ole
     tuotannon lokaatio. Henkilön tehtävän pää, joka ei ole kuvauspaikka,
@@ -183,10 +178,6 @@ def _tyhjenna_tehtavan_paa(
     if avain is None and piste is not None and piste in lok_pisteet:
         return False
 
-    if (n := normalisoi_avain(osoite)):
-        yv.poistetut_osoitteet.add(n)
-    if piste is not None:
-        yv.poistetut_pisteet.add(piste)
     muuttui = _aseta(tehtava, f"{paa}_osoite", "")  # sarake on pakollinen, generointi käyttää samaa
     muuttui |= _aseta(tehtava, f"{paa}_lat", None)
     muuttui |= _aseta(tehtava, f"{paa}_lon", None)
@@ -209,11 +200,6 @@ async def anonymisoi_henkilo(db: AsyncSession, henkilo: Henkilo, yv: Yhteenveto)
     paikkamerkki = henkilon_paikkamerkki(henkilo.id)
     vanha_nimi = henkilo.nimi
 
-    if (n := normalisoi_avain(henkilo.osoite)):
-        yv.poistetut_osoitteet.add(n)
-    if (p := _piste(henkilo.lat, henkilo.lon)):
-        yv.poistetut_pisteet.add(p)
-
     muuttui = _aseta(henkilo, "nimi", paikkamerkki)
     for kentta in ("roolinimi", "titteli", "puhelin", "osoite", "lat", "lon", "huomiot"):
         muuttui |= _aseta(henkilo, kentta, None)
@@ -225,8 +211,8 @@ async def anonymisoi_henkilo(db: AsyncSession, henkilo: Henkilo, yv: Yhteenveto)
     ).scalars().all()
     for t in tehtavat:
         t_muuttui = _aseta(t, "nimi", _tehtavan_uusi_nimi(t, vanha_nimi, paikkamerkki))
-        t_muuttui |= _tyhjenna_tehtavan_paa(t, "mista", lok_osoitteet, lok_pisteet, yv)
-        t_muuttui |= _tyhjenna_tehtavan_paa(t, "mihin", lok_osoitteet, lok_pisteet, yv)
+        t_muuttui |= _tyhjenna_tehtavan_paa(t, "mista", lok_osoitteet, lok_pisteet)
+        t_muuttui |= _tyhjenna_tehtavan_paa(t, "mihin", lok_osoitteet, lok_pisteet)
         t_muuttui |= _aseta(t, "huomiot", None)
         if t_muuttui:
             yv.tehtavat += 1
@@ -264,11 +250,6 @@ async def anonymisoi_kuskin_yhteystiedot(db: AsyncSession, kuski: Kuski, yv: Yht
     """Kuski pyynnöstä ja 90 pv: osoite, koordinaatit ja puhelin. Nimi,
     sopimus, tuntihinta ja tunnit (`paiva_kuski`, `keikka`) säilyvät
     kanneajan loppuun, koska ne ovat työaikakirjanpitoa."""
-    if (n := normalisoi_avain(kuski.koti_osoite)):
-        yv.poistetut_osoitteet.add(n)
-    if (p := _piste(kuski.koti_lat, kuski.koti_lon)):
-        yv.poistetut_pisteet.add(p)
-
     muuttui = False
     for kentta in ("puhelin", "koti_osoite", "koti_lat", "koti_lon"):
         muuttui |= _aseta(kuski, kentta, None)
@@ -348,26 +329,38 @@ async def _kaytossa_olevat_osoitteet_ja_pisteet(db: AsyncSession) -> tuple[set[s
     return osoitteet, pisteet
 
 
+async def _poista_idt(db: AsyncSession, malli: type, idt: list[int]) -> None:
+    """Erissä, koska tietokannan yhdessä kyselyssä on rajallinen määrä parametreja."""
+    for alku in range(0, len(idt), 1000):
+        await db.execute(delete(malli).where(malli.id.in_(idt[alku:alku + 1000])))
+
+
 async def siivoa_valimuistit(db: AsyncSession, yv: Yhteenveto) -> None:
-    """Poistaa geokoodaus- ja matka-välimuistista ylikirjoitettujen
-    osoitteiden ja pisteiden rivit, joita mikään anonymisoimaton rivi ei
-    enää käytä (docs/tietosuoja.md kohta 4, päätös 2A). Esim. hotellin
-    osoite jää, jos toinen henkilö asuu yhä samassa hotellissa."""
+    """Poistaa geokoodaus- ja matka-välimuistista rivit, joita mikään
+    anonymisoimaton rivi ei enää käytä (docs/tietosuoja.md kohta 4, päätös
+    2A). Esim. hotellin osoite jää, jos toinen henkilö asuu yhä samassa
+    hotellissa.
+
+    Koko välimuisti käydään läpi, ei vain juuri ylikirjoitettuja osoitteita:
+    ennen anonymisointia vaihdettu tai väärin kirjoitettu osoite ei ole enää
+    millään rivillä, joten muuten se jäisi välimuistiin pysyvästi (P4)."""
     await db.flush()
     kaytossa_osoitteet, kaytossa_pisteet = await _kaytossa_olevat_osoitteet_ja_pisteet(db)
 
-    poistettavat = sorted(yv.poistetut_osoitteet - kaytossa_osoitteet)
-    if poistettavat:
-        tulos = await db.execute(delete(Geokoodi).where(Geokoodi.osoite.in_(poistettavat)))
-        yv.geokoodit += tulos.rowcount or 0
-
-    pisteet = sorted(yv.poistetut_pisteet - kaytossa_pisteet)
-    if pisteet:
-        tulos = await db.execute(delete(Matka).where(or_(
-            tuple_(Matka.mista_lat, Matka.mista_lon).in_(pisteet),
-            tuple_(Matka.mihin_lat, Matka.mihin_lon).in_(pisteet),
-        )))
-        yv.matkat += tulos.rowcount or 0
+    geokoodit = [
+        id_ for id_, osoite in await db.execute(select(Geokoodi.id, Geokoodi.osoite))
+        if osoite not in kaytossa_osoitteet
+    ]
+    matkat = [
+        id_ for id_, *a_ja_b in await db.execute(select(
+            Matka.id, Matka.mista_lat, Matka.mista_lon, Matka.mihin_lat, Matka.mihin_lon
+        ))
+        if not {_piste(*a_ja_b[:2]), _piste(*a_ja_b[2:])} <= kaytossa_pisteet
+    ]
+    await _poista_idt(db, Geokoodi, geokoodit)
+    await _poista_idt(db, Matka, matkat)
+    yv.geokoodit += len(geokoodit)
+    yv.matkat += len(matkat)
 
 
 # ---------------------------------------------------------------------------

@@ -20,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import settings
 from app.models import Geokoodi
 from app.services.geocoder_client import GeocoderClient
+from app.services.verkkovirhe import virheen_kuvaus
 
 logger = logging.getLogger(__name__)
 
@@ -75,9 +76,12 @@ async def geokoodaa_valimuistilla(
 
     try:
         tulos = await geocoder.geokoodaa(osoite)  # ALKUPERÄINEN osoite, avain on vain välimuistin key
-    except Exception:
+    except Exception as e:
         # Ei osoitetta lokiin: se on henkilötieto (docs/tietosuoja.md kohta 2).
-        logger.exception("Geokoodaus epäonnistui (osoitteen pituus %d merkkiä)", len(osoite))
+        # Ei myöskään tracebackia, koska httpx-virheen viestissä on koko URL.
+        logger.error(
+            "Geokoodaus epäonnistui: %s (osoitteen pituus %d merkkiä)", virheen_kuvaus(e), len(osoite)
+        )
         return None
 
     lat, lon = tulos if tulos is not None else (None, None)

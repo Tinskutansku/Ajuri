@@ -3,9 +3,10 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
-from app.models import Henkilo, Kayttaja, Kuski, Lokaatio, Tuotanto
+from app.models import Henkilo, Kayttaja, KayttajaRooli, Kuski, Lokaatio, Tuotanto
 from app.omistus import hae_tuotanto as hae_oma_tuotanto
-from app.rooli import kirjautunut_kayttaja
+from app.response_filter import TUOTANTO_KUSKILTA_PIILOTETTAVAT, json_vastaus
+from app.rooli import kirjautunut_kayttaja, nykyinen_rooli
 from app.schemas import GeokoodausTulos, TuotantoCreate, TuotantoRead
 
 TUOTANTOA_EI_VOI_LUODA = (
@@ -31,11 +32,14 @@ async def luo_tuotanto():
 async def listaa_tuotannot(
     db: AsyncSession = Depends(get_db),
     kayttaja: Kayttaja = Depends(kirjautunut_kayttaja),
+    rooli: KayttajaRooli = Depends(nykyinen_rooli),
 ):
     result = await db.execute(
         select(Tuotanto).where(Tuotanto.id == kayttaja.tuotanto_id).order_by(Tuotanto.id)
     )
-    return result.scalars().all()
+    return json_vastaus(
+        [TuotantoRead.model_validate(t) for t in result.scalars()], rooli, TUOTANTO_KUSKILTA_PIILOTETTAVAT
+    )
 
 
 @router.get("/{tuotanto_id}", response_model=TuotantoRead)
@@ -43,8 +47,10 @@ async def hae_tuotanto(
     tuotanto_id: int,
     db: AsyncSession = Depends(get_db),
     kayttaja: Kayttaja = Depends(kirjautunut_kayttaja),
+    rooli: KayttajaRooli = Depends(nykyinen_rooli),
 ):
-    return await hae_oma_tuotanto(db, tuotanto_id, kayttaja)
+    tuotanto = await hae_oma_tuotanto(db, tuotanto_id, kayttaja)
+    return json_vastaus(TuotantoRead.model_validate(tuotanto), rooli, TUOTANTO_KUSKILTA_PIILOTETTAVAT)
 
 
 @router.put("/{tuotanto_id}", response_model=TuotantoRead)
