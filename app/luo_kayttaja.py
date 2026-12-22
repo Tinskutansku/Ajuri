@@ -22,10 +22,8 @@ import sys
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth import hashaa_salasana
+from app.auth import SALASANAN_MIN_PITUUS, hashaa_salasana
 from app.models import Kayttaja, KayttajaRooli, Kuski, Tuotanto
-
-SALASANAN_MIN_PITUUS = 10
 
 
 class LuontiVirhe(Exception):
@@ -100,7 +98,7 @@ async def luo_kayttaja(
     return kayttaja
 
 
-def _kysy_salasana() -> str:
+def kysy_salasana() -> str:
     salasana = getpass.getpass("Salasana: ")
     if getpass.getpass("Salasana uudelleen: ") != salasana:
         raise LuontiVirhe("Salasanat eivät täsmää.")
@@ -110,7 +108,7 @@ def _kysy_salasana() -> str:
 async def _main(args: argparse.Namespace) -> None:
     from app.database import AsyncSessionLocal
 
-    salasana = _kysy_salasana()
+    salasana = kysy_salasana()
     async with AsyncSessionLocal() as db:
         kayttaja = await luo_kayttaja(
             db,

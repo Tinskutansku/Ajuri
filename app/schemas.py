@@ -8,6 +8,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from app.auth import SALASANAN_MIN_PITUUS
 from app.models import HenkiloTyyppi, KayttajaRooli, KeikkaTila, SopimusTyyppi, TehtavaTyyppi
 
 # ---------------------------------------------------------------------------
@@ -660,6 +661,13 @@ class TuontiTallennus(BaseModel):
 class KirjautumisPyynto(BaseModel):
     email: str = Field(min_length=1, max_length=200)
     salasana: str = Field(min_length=1, max_length=200)
+
+
+class SalasananVaihto(BaseModel):
+    """POST /auth/salasana (ROADMAP L5)."""
+
+    nykyinen: str = Field(min_length=1, max_length=200)
+    uusi: str = Field(min_length=SALASANAN_MIN_PITUUS, max_length=200)
 
 
 class KayttajaRead(BaseModel):

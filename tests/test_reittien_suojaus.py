@@ -63,7 +63,10 @@ def _tayta(polku: str) -> str:
 
 
 SUOJATUT = [r for r in _kaikki_reitit() if r not in AVOIMET]
-MUOKKAAVAT = [r for r in SUOJATUT if r[0] not in ("GET", "HEAD", "OPTIONS") and r[1] != "/auth/mina"]
+# Oma tunnus: jokainen rooli saa vaihtaa oman salasanansa (L5, testattu
+# test_tunnusten_hallinta.py:ssä). Ei koske tuotannon tietoja.
+OMA_TUNNUS = {"/auth/mina", "/auth/salasana"}
+MUOKKAAVAT = [r for r in SUOJATUT if r[0] not in ("GET", "HEAD", "OPTIONS") and r[1] not in OMA_TUNNUS]
 
 
 def test_reittilista_kattaa_api_n():

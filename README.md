@@ -289,13 +289,27 @@ tuotanto luodaan samalla komennolla, koska API ei salli tuotannon luontia
 python -m app.luo_kayttaja --uusi-tuotanto "Elokuva X" --email tanja@example.com --rooli tuotanto
 ```
 
+**Salasanan vaihto.** Kirjautunut käyttäjä vaihtaa oman salasanansa
+yläpalkin "Vaihda salasana" -napista (`POST /auth/salasana`). Vaihto
+katkaisee käyttäjän muut istunnot heti.
+
+**Tunnuksen sulkeminen.** Kun kuski poistetaan Rekisteristä, hänen
+tunnuksensa lakkaa toimimasta heti. Muut tunnukset, unohtuneet salasanat ja
+vuotaneet salasanat hoidetaan komennolla:
+
+```
+python -m app.hallitse_kayttajaa --email koordi@example.com --sulje
+python -m app.hallitse_kayttajaa --email koordi@example.com --avaa
+python -m app.hallitse_kayttajaa --email koordi@example.com --vaihda-salasana
+```
+
 `POST /auth/kirjaudu` palauttaa 12 tuntia voimassa olevan JWT-tokenin, ja
 `GET /auth/mina` kertoo kirjautuneen käyttäjän (`Authorization: Bearer <token>`).
 
 Kaikki muut reitit vaativat tokenin, paitsi `GET /`, `GET /health` ja
 kehityksessä dokumentaatio (`/docs`, `/openapi.json`). Ilman voimassa olevaa tokenia
 vastaus on 401. KUSKI-rooli saa vain lukea: kaikki muokkaukset (POST, PUT,
-PATCH, DELETE) antavat 403. Käyttäjä näkee vain oman tuotantonsa datan;
+PATCH, DELETE) antavat 403, paitsi oman keikan kuittaus ja oman salasanan vaihto. Käyttäjä näkee vain oman tuotantonsa datan;
 toisen tuotannon rivit antavat 404 kuten olemattomat.
 
 ```
@@ -377,6 +391,7 @@ muuttujia (muoto `5/minute`, `100/hour`):
 | Reitti | Oletus | Kenen mukaan | Muuttuja |
 |---|---|---|---|
 | `POST /auth/kirjaudu` | 5 / min | IP-osoite | `RAJOITUS_KIRJAUTUMINEN` |
+| `POST /auth/salasana` | 5 / min | käyttäjä | `RAJOITUS_KIRJAUTUMINEN` |
 | `GET /osoitteet/ehdota` | 60 / min | käyttäjä | `RAJOITUS_OSOITE_EHDOTUKSET` |
 | `POST /paivat/{id}/optimoi` | 6 / min | käyttäjä | `RAJOITUS_OPTIMOINTI` |
 

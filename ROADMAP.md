@@ -138,6 +138,16 @@ koneen kaikkiin verkkoliitäntöihin.
   miksi päivitys ei onnistu
 - **Valmis kun:** job ajautuu PR:ssä ja tulos näkyy
 
+### L5 `[PR #75]` Tunnusten sulkeminen ja salasanan vaihto
+Tanjan pyyntö 22.12. tietoturvatarkistuksen jälkeen: poistettu kuski pääsi
+yhä kirjautumaan, eikä salasanaa voinut vaihtaa.
+- Rekisteristä poistetun kuskin tunnus lakkaa toimimasta heti
+- `POST /auth/salasana` + "Vaihda salasana" yläpalkissa, kaikille rooleille.
+  Vaihto katkaisee käyttäjän muut istunnot.
+- `python -m app.hallitse_kayttajaa`: sulje, avaa, vaihda salasana
+- **Valmis kun:** testit sulkemiselle, vaihdolle ja vanhojen istuntojen
+  katkeamiselle
+
 ## Vaihe M — Julkaisu demoksi (portfolio)
 
 **Esihyväksytty (Tanja 13.11.):** deploy-asetukset (Render-blueprint,

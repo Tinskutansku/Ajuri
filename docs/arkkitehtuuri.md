@@ -87,7 +87,9 @@ sequenceDiagram
 
 - **Token** (HS256, 12 h) sisältää käyttäjä-id:n, roolin ja tuotanto-id:n.
   Käyttäjä haetaan silti kannasta joka pyynnöllä, jotta passivoitu
-  käyttäjä ei pääse sisään vanhalla tokenilla.
+  käyttäjä ei pääse sisään vanhalla tokenilla. Sama koskee kuskia, joka on
+  poistettu rekisteristä. Tokenissa on myös salasanasta johdettu tunniste,
+  joten salasanan vaihto mitätöi aiemmat tokenit.
 - **Toisen tuotannon rivi** näyttää samalta kuin olematon (404 samalla
   viestillä). Vastauksesta ei voi päätellä, onko id:llä jotain toisessa
   tuotannossa.
