@@ -6,7 +6,7 @@ from __future__ import annotations
 from datetime import date, datetime, time
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.models import HenkiloTyyppi, KayttajaRooli, KeikkaTila, SopimusTyyppi, TehtavaTyyppi
 
@@ -146,6 +146,15 @@ class AjoneuvoBase(BaseModel):
 
 class AjoneuvoCreate(AjoneuvoBase):
     tuotanto_id: int
+
+    # ROADMAP V2 (päätös #72, kohta 5A). Vain tallennukseen, ei lukuun:
+    # kannassa voi olla vanhoja ristiriitaisia autoja, ja optimoija käsittelee
+    # ne kuin max = mukavuus.
+    @model_validator(mode="after")
+    def _max_vahintaan_mukavuus(self):
+        if self.max_paikat < self.mukavuuspaikat:
+            raise ValueError("max_paikat ei voi olla pienempi kuin mukavuuspaikat")
+        return self
 
 
 class AjoneuvoRead(AjoneuvoBase):
@@ -292,6 +301,10 @@ class PaivaKuskiBase(BaseModel):
 
 class PaivaKuskiCreate(PaivaKuskiBase):
     paiva_id: int
+    # ROADMAP V2 (päätös #72): ahdas kyyti (auton max-paikat) sallittu tälle
+    # päivälle. Valinnainen, jotta vanhat kutsut toimivat: puuttuva tai null
+    # = uudelle riville false, PUTissa arvo pysyy ennallaan.
+    ahdas_sallittu: bool | None = None
 
 
 class PaivaKuskiRead(PaivaKuskiBase):
@@ -299,6 +312,7 @@ class PaivaKuskiRead(PaivaKuskiBase):
 
     id: int
     paiva_id: int
+    ahdas_sallittu: bool = False
 
 
 # ---------------------------------------------------------------------------

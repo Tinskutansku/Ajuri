@@ -566,7 +566,7 @@ ole: kaikki kolme muuttavat optimoijan mallia, joten jokainen alkaa
   sopimustyypeille ja yön yli menevälle päivälle (Y1); `docs/optimoija-spec.md`
   päivitetty
 
-### U3 `[PR #71]` Frontend
+### U3 `[x]` Frontend
 - Tulosnäkymän kuskiyhteenvetoon viikkosaldo ("viikkoa jäljellä 6,5 h"
   tai "ylityötä +2 h") päätöksen mukaisesti
 - **Valmis kun:** lint + build, ohje kokeiluun
@@ -578,7 +578,19 @@ Autolla on mukavuuspaikat (optimoijan kapasiteetti nyt) ja `max_paikat`
 saada sijoitettua, ahdas kyyti voi olla parempi kuin taksi, mutta vain
 koordinaattorin hyväksymänä.
 
-### V1 `[odottaa päätöstä #72]` Ratkaisuehdotus (issue #72)
+### V1 `[x]` Ratkaisuehdotus (issue #72)
+- **Päätetty (Tanja 21.12., issue #72): "Ehdottomasti A".** Issuen mukaan
+  A koskee myös kohtia 1–5 (kaikissa A) ja lueteltuja esihyväksyntöjä
+  (korjaa issuessa, jos väärin). Ahdas kyyti on korjausehdotus, ei
+  perusoptimoinnin keino. Koordinaattorin lupa tallennetaan päivän kuskiin
+  ja on voimassa sinä päivänä; ilman lupaa optimoija käyttää vain
+  mukavuuspaikkoja, joten hyväksymätöntä ahdasta kyytiä ei synny.
+- **Esihyväksytty V2:lle (päätös #72):** Alembic-migraatio
+  `paiva_kuski.ahdas_sallittu`; optimoijan malli (luvallisen auton
+  kapasiteetti max_paikat + pehmeä yläraja mukavuuspaikoissa); uusi
+  `toimenpide`-arvo `"salli_ahdas"` korjausehdotuksiin; ajoneuvon
+  tallennukseen tarkistus `max_paikat >= mukavuuspaikat` (422);
+  roolinäkyvyys: KUSKI näkee ahdas-merkinnän omissa keikoissaan.
 - Avaa `needs-decision`-issue. Ratkaistavat kysymykset:
   1. Missä max-paikat otetaan käyttöön: (a) vain korjausehdotuksena (R)
      "salli ahdas kyyti autossa X, sijoittaa 2 keikkaa" ilman muutosta
@@ -592,8 +604,25 @@ koordinaattorin hyväksymänä.
 - Anna A/B-vaihtoehdot ja oma suositus.
 - **Valmis kun:** issue auki, ei koodia
 
-### V2 `[ ]` Backend päätöksen mukaan
+### V2 Backend päätöksen mukaan
+Jaettu 22.12. kolmeen osaan (yksi kohta = yksi PR).
 - Toteuta V1:n päätös. Hyväksymätöntä ahdasta kyytiä ei voi julkaista.
+- **V2a `[PR #V2A]`** Lupa ja optimoija:
+  - `paiva_kuski.ahdas_sallittu` + migraatio; `/paiva-kuskit` lukee ja
+    tallentaa sen (puuttuva kenttä PUTissa = ennallaan)
+  - Optimoija: luvallisen auton kapasiteetti max_paikat, mukavuuspaikkojen
+    ylitys pehmeänä ylärajana (kohta 1A). Sama korjausehdotuksissa.
+  - Luvan muutos vanhentaa julkaistun ajolistan (S2)
+  - Ajoneuvon tallennus: `max_paikat >= mukavuuspaikat` (422, kohta 5A)
+- **V2b `[ ]`** Korjausehdotus "salli_ahdas": päivän tarjolla olevalle
+  kuskille, jonka autossa max > mukavuus ja lupaa ei ole. Kokeillaan
+  korvaamalla kuskin rivi luvallisella. Frontin "Käytä" asettaa luvan
+  (pieni muutos `Optimointi.jsx`:ään, ettei se yritä lisätä kuskia
+  päivään uudelleen); näkyvä UI V3:ssa.
+- **V2c `[ ]`** Ahdas-merkintä: keikalle tieto, että autossa on keikan
+  aikana enemmän henkilöitä kuin mukavuuspaikkoja ("AHDAS 4/3"),
+  versio-, ajolista- ja kuskin omat keikat -vastauksiin. KUSKI näkee
+  merkinnän omissa keikoissaan (esihyväksytty, kohta 3A).
 - **Valmis kun:** testit ahtaalle sijoitukselle, hyväksynnälle ja
   hylkäykselle; mukavuuspaikat pysyvät oletuksena kaikissa vanhoissa
   testeissä
