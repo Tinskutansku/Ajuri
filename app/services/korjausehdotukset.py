@@ -8,6 +8,11 @@ koko päivä ratkaistaan uudelleen samalla `ratkaise()`-funktiolla kuin
 tavallisessa optimoinnissa, lyhyellä aikarajalla. Optimoijan
 tavoitefunktioon, rajoitteisiin ja kustannuslogiikkaan ei kosketa.
 
+V2b: ehdokas voi myös olla jo tarjolla oleva päivän kuski, jonka autolle
+ahdas kyyti (max-paikat) sallittaisiin (`toimenpide="salli_ahdas"`). Silloin
+ehdokasta ei lisätä joukkoon vaan se korvaa saman kuskin rivin luvallisella
+rivillä (`korvaa=True`).
+
 Ehdokkaat kokeillaan yksi kerrallaan, joten tulos kertoo, mitä tapahtuisi,
 jos juuri tämä yksi kuski otettaisiin lisää. Vertailukohta ("nykyinen") on
 se ajolistaversio, jolle ehdotuksia pyydettiin: sen sijoittamatta jääneet
@@ -38,14 +43,21 @@ class Ehdokas:
     """Kuski, joka voitaisiin ottaa päivään lisää.
 
     `kuski.paiva_kuski_id` on olemassa olevan päivän kuskin id (tarjolla =
-    false) tai rekisterin kuskille keksitty negatiivinen tunniste, jota ei
-    tallenneta mihinkään."""
+    false, tai "salli_ahdas"-ehdotuksessa tarjolla oleva kuski) tai
+    rekisterin kuskille keksitty negatiivinen tunniste, jota ei tallenneta
+    mihinkään.
+
+    `korvaa=True`: ehdokas ei ole uusi kuski, vaan korvaa kokeilussa
+    `kuskit`-listan rivin, jolla on sama `paiva_kuski_id` (V2b)."""
 
     kuski: KuskiRow
     ajoneuvo_id: int
     ajoneuvo_nimi: str
-    toimenpide: str  # "tarjolle" (päivän kuski) tai "lisaa_paivaan" (rekisteristä)
+    # "tarjolle" (päivän kuski), "lisaa_paivaan" (rekisteristä) tai
+    # "salli_ahdas" (tarjolla olevan kuskin autolle lupa max-paikkoihin)
+    toimenpide: str
     paiva_kuski_id: int | None = None
+    korvaa: bool = False
 
 
 @dataclass
@@ -80,7 +92,13 @@ def arvioi_ehdokkaat(
 
     ehdotukset: list[Ehdotus] = []
     for ehdokas in ehdokkaat:
-        kokeilu = [*kuskit, ehdokas.kuski]
+        if ehdokas.korvaa:
+            kokeilu = [
+                ehdokas.kuski if k.paiva_kuski_id == ehdokas.kuski.paiva_kuski_id else k
+                for k in kuskit
+            ]
+        else:
+            kokeilu = [*kuskit, ehdokas.kuski]
         tulos = ratkaise(tehtavat, kokeilu, ajoaika, lyhyt)
         if not tulos.ratkeaa:
             continue

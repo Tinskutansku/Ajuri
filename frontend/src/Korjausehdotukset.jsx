@@ -5,8 +5,9 @@
    jääneet tehtävät ja paljonko se maksaisi. Haku ei tallenna mitään.
 
    "Käytä" kysyy vahvistuksen ja antaa ehdotuksen kutsujalle
-   (Optimointi.jsx), joka lisää kuskin päivään tai asettaa hänet tarjolle
-   ja käynnistää uuden optimoinnin. */
+   (Optimointi.jsx), joka lisää kuskin päivään, asettaa hänet tarjolle tai
+   sallii hänen autolleen ahtaan kyydin (V2b), ja käynnistää uuden
+   optimoinnin. */
 import { useState } from "react";
 import { haeKorjausehdotukset } from "./api.js";
 import { C, Nappi, vihje } from "./ui.jsx";
@@ -14,6 +15,8 @@ import { C, Nappi, vihje } from "./ui.jsx";
 const euroa = (x) => `${x >= 0 ? "+" : "−"}${Math.abs(Math.round(x))} €`;
 
 function toimenpideTeksti(e) {
+  if (e.toimenpide === "salli_ahdas")
+    return `Salli ahdas kyyti: ${e.nimi} / ${e.ajoneuvo_nimi} (${e.max_paikat} hlöä)`;
   return e.toimenpide === "tarjolle"
     ? `Ota ${e.nimi} käyttöön (${e.ajoneuvo_nimi})`
     : `Lisää ${e.nimi} päivään autolla ${e.ajoneuvo_nimi}`;
@@ -21,9 +24,11 @@ function toimenpideTeksti(e) {
 
 function vahvistusTeksti(e, sijoittamatta) {
   const muutos =
-    e.toimenpide === "tarjolle"
-      ? `${e.nimi} merkitään päivälle tarjolle.`
-      : `${e.nimi} lisätään päivän kuskeihin autolla ${e.ajoneuvo_nimi}.`;
+    e.toimenpide === "salli_ahdas"
+      ? `Autossa ${e.ajoneuvo_nimi} (${e.nimi}) saa tänään olla ${e.max_paikat} henkeä mukavuuspaikkojen sijaan. Ahdas kyyti käytetään vain, jos keikka ei muuten mahdu.`
+      : e.toimenpide === "tarjolle"
+        ? `${e.nimi} merkitään päivälle tarjolle.`
+        : `${e.nimi} lisätään päivän kuskeihin autolla ${e.ajoneuvo_nimi}.`;
   return (
     `${muutos}\n\n` +
     `Arvio: sijoittaa ${e.sijoitettuja}/${sijoittamatta}, lisäkustannus ${euroa(e.lisakustannus_eur)}.\n\n` +

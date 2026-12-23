@@ -6,6 +6,9 @@ käyttöön, sijoittaa 2/2, +88 €". Laskenta on
 optimoijaa. Reitti ei tallenna mitään.
 
 Ehdokkaat:
+- päivän tarjolla olevat kuskit, joiden autossa max_paikat > mukavuuspaikat
+  ja ahtaan kyydin lupaa ei vielä ole (V2b, `toimenpide="salli_ahdas"`).
+  Kokeilussa kuskin rivi korvataan luvallisella, eikä kuskia lisätä.
 - päivän kuskit, joilla `tarjolla=false` (oma ajoneuvo päivältä)
 - rekisterin aktiiviset kuskit, jotka eivät ole päivällä. Pariksi vapaa
   kuljetusauto: autolistan jakso kattaa päivän, ei osaston auto, eikä
@@ -129,6 +132,35 @@ async def _kokoa_ehdokkaat(
 
     def _hylkaa(kuski: Kuski, syy: str) -> None:
         hylatyt.append(HylattyEhdokas(kuski_id=kuski.id, nimi=kuski.nimi, syy=syy))
+
+    # 0) V2b: tarjolla olevat kuskit, joiden autolle voisi sallia ahtaan
+    # kyydin. Ensin, koska ne eivät vaadi uutta kuskia (päätös #72 kohta 4A).
+    for pk in paivan_kuskit:
+        auto = pk.ajoneuvo
+        if (
+            not pk.tarjolla
+            or not pk.kuski.aktiivinen
+            or pk.ahdas_sallittu
+            or auto is None
+            or auto.max_paikat <= auto.mukavuuspaikat
+            or pk.kuski.koti_lat is None
+            or pk.kuski.koti_lon is None
+        ):
+            continue
+        ehdokkaat.append(
+            Ehdokas(
+                kuski=_kuski_rivi(
+                    pk.id, pk.kuski, auto, tuotanto, paiva,
+                    pk.vuoro_aikaisintaan, pk.vuoro_viimeistaan,
+                    viikolla_kaytetty.get(pk.kuski_id, 0), auto.max_paikat,
+                ),
+                ajoneuvo_id=auto.id,
+                ajoneuvo_nimi=auto.nimi,
+                toimenpide="salli_ahdas",
+                paiva_kuski_id=pk.id,
+                korvaa=True,
+            )
+        )
 
     # 1) Päivän kuskit, jotka eivät ole tarjolla
     for pk in paivan_kuskit:
@@ -333,6 +365,7 @@ async def _korjausehdotukset(
                 paiva_kuski_id=e.ehdokas.paiva_kuski_id,
                 ajoneuvo_id=e.ehdokas.ajoneuvo_id,
                 ajoneuvo_nimi=e.ehdokas.ajoneuvo_nimi,
+                max_paikat=e.ehdokas.kuski.max_paikat if e.ehdokas.korvaa else None,
                 sijoitettuja=e.sijoitettuja,
                 sijoittamatta_jaa=e.sijoittamatta_jaa,
                 sijoitetut=[
