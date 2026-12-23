@@ -371,7 +371,7 @@ Tanjan pyyntö 22.12. datakartoituksen jälkeen.
   kommenttia (roolinäkyvyyden muutos, Tanja hyväksyi 22.12.)
 - **Valmis kun:** testit kaikille kolmelle
 
-### P5 `[PR #80]` Datakartta
+### P5 `[x]` Datakartta
 Tanjan pyyntö 22.12.: yhden sivun yleiskuva `docs/tietosuoja.md`:n alkuun.
 - Mitä tietoa, missä, kuka näkee, kuinka kauan, luokitus ja mitä lähtee
   ulkoisiin palveluihin
@@ -635,14 +635,14 @@ koordinaattorin hyväksymänä.
 ### V2 Backend päätöksen mukaan
 Jaettu 22.12. kolmeen osaan (yksi kohta = yksi PR).
 - Toteuta V1:n päätös. Hyväksymätöntä ahdasta kyytiä ei voi julkaista.
-- **V2a `[PR #74]`** Lupa ja optimoija:
+- **V2a `[x]`** Lupa ja optimoija:
   - `paiva_kuski.ahdas_sallittu` + migraatio; `/paiva-kuskit` lukee ja
     tallentaa sen (puuttuva kenttä PUTissa = ennallaan)
   - Optimoija: luvallisen auton kapasiteetti max_paikat, mukavuuspaikkojen
     ylitys pehmeänä ylärajana (kohta 1A). Sama korjausehdotuksissa.
   - Luvan muutos vanhentaa julkaistun ajolistan (S2)
   - Ajoneuvon tallennus: `max_paikat >= mukavuuspaikat` (422, kohta 5A)
-- **V2b `[ ]`** Korjausehdotus "salli_ahdas": päivän tarjolla olevalle
+- **V2b `[PR #81]`** Korjausehdotus "salli_ahdas": päivän tarjolla olevalle
   kuskille, jonka autossa max > mukavuus ja lupaa ei ole. Kokeillaan
   korvaamalla kuskin rivi luvallisella. Frontin "Käytä" asettaa luvan
   (pieni muutos `Optimointi.jsx`:ään, ettei se yritä lisätä kuskia

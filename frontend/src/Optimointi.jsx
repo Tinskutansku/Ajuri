@@ -146,13 +146,17 @@ export default function Optimointi({ voiMuokata = true }) {
   // sitten koko päivän uusi optimointi. Ehdotukset laskettiin koko päivälle
   // ilman nyt-hetkeä, joten uusikin optimointi tehdään samoin. Skenaariot
   // jätetään pois, jotta uusi lista valmistuu nopeasti.
+  // V2b: "salli_ahdas" ei lisää kuskia vaan antaa tarjolla olevan kuskin
+  // päiväriville ahtaan kyydin luvan (ahdas_sallittu), jolloin auto saa
+  // käyttää max-paikkoja tänään.
   const kaytaEhdotus = async (e) => {
-    if (e.toimenpide === "tarjolle") {
+    if (e.toimenpide === "tarjolle" || e.toimenpide === "salli_ahdas") {
       const rivit = await haePaivaKuskit(valittuPaiva.id);
       const rivi = rivit.find((r) => r.id === e.paiva_kuski_id);
       if (!rivi) throw new Error("Kuskin päivärivi on poistettu. Hae ehdotukset uudelleen.");
       const { id, ...data } = rivi;
-      await paivitaPaivaKuski(id, { ...data, tarjolla: true });
+      const muutos = e.toimenpide === "tarjolle" ? { tarjolla: true } : { ahdas_sallittu: true };
+      await paivitaPaivaKuski(id, { ...data, ...muutos });
     } else {
       await luoPaivaKuski({
         paiva_id: valittuPaiva.id,

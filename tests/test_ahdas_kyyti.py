@@ -1,4 +1,4 @@
-"""ROADMAP V2a: ahdas kyyti (max-paikat) koordinaattorin luvalla.
+"""ROADMAP V2a ja V2b: ahdas kyyti (max-paikat) koordinaattorin luvalla.
 
 Tanjan päätös issuessa #72 (vaihtoehto A): perusoptimointi käyttää vain
 mukavuuspaikkoja. Kun koordinaattori sallii päivän kuskin autolle ahtaan
@@ -22,6 +22,7 @@ from app.models import (
     Tehtava,
     TehtavaTyyppi,
 )
+from app.services.korjausehdotukset import Ehdokas, arvioi_ehdokkaat
 from app.services.optimoija import (
     KuskiRow,
     OptimointiParametrit,
@@ -294,3 +295,121 @@ async def test_luvan_muutos_vanhentaa_julkaistun_ajolistan(client, db_session, f
     # Luvan peruminen palauttaa saman syötteen kuin julkaisussa.
     await client.put(f"/paiva-kuskit/{pk_id}", json={**runko, "ahdas_sallittu": False})
     assert await _syyt() == []
+
+
+# ---------------------------------------------------------------------------
+# V2b: korjausehdotus "salli_ahdas"
+# ---------------------------------------------------------------------------
+
+
+def test_salli_ahdas_ehdokas_korvaa_kuskin_rivin_eika_lisaa_autoa():
+    """Ehdokas korvaa saman päiväkuskin rivin: autoja on yhä yksi. Jos se
+    lisättäisiin uutena, kaksi autoa sijoittaisi molemmat tehtävät."""
+    tehtavat = [_samaan_aikaan(1, 3), _samaan_aikaan(2, 4)]
+    kuskit = [_kuski(1, 3, None)]
+
+    def _ehdokas(korvaa: bool) -> Ehdokas:
+        return Ehdokas(
+            kuski=_kuski(1, 3, 4), ajoneuvo_id=1, ajoneuvo_nimi="Farmari",
+            toimenpide="salli_ahdas", paiva_kuski_id=1, korvaa=korvaa,
+        )
+
+    # Yhteen 4-paikkaiseen autoon mahtuu vain toinen kerrallaan, joten
+    # korvaava ehdokas ei vähennä sijoittamattomia eikä ole ehdotus.
+    assert arvioi_ehdokkaat(tehtavat, kuskit, [_ehdokas(True)], AJOAIKA, PARAMS, [2], 0.0, 1) == []
+    lisatty = arvioi_ehdokkaat(tehtavat, kuskit, [_ehdokas(False)], AJOAIKA, PARAMS, [2], 0.0, 1)
+    assert [e.sijoitettuja for e in lisatty] == [1]
+
+
+def test_salli_ahdas_ehdokas_sijoittaa_ison_ryhman():
+    ehdokas = Ehdokas(
+        kuski=_kuski(1, 3, 4), ajoneuvo_id=1, ajoneuvo_nimi="Farmari",
+        toimenpide="salli_ahdas", paiva_kuski_id=1, korvaa=True,
+    )
+    ehdotukset = arvioi_ehdokkaat(
+        [_samaan_aikaan(1, 4)], [_kuski(1, 3, None)], [ehdokas], AJOAIKA, PARAMS, [1], 0.0, 1
+    )
+    assert len(ehdotukset) == 1
+    assert ehdotukset[0].sijoitetut_tehtava_idt == [1]
+    assert ehdotukset[0].sijoittamatta_jaa == 0
+
+
+async def _ehdotukset(client, versio_id: int) -> dict:
+    vastaus = await client.post(f"/versiot/{versio_id}/korjausehdotukset")
+    assert vastaus.status_code == 200, vastaus.text
+    return vastaus.json()
+
+
+async def test_korjausehdotus_salli_ahdas_ja_luvan_jalkeen_sijoittuu(
+    client, db_session, feikki_reititin
+):
+    paiva_id, pk_id = await _seed_bandi(db_session)
+    ilman = await _optimoi(client, paiva_id)
+    assert [s["nimi"] for s in ilman["sijoittamatta"]] == ["Bändi"]
+
+    tulos = await _ehdotukset(client, ilman["versio_id"])
+    assert len(tulos["ehdotukset"]) == 1
+    e = tulos["ehdotukset"][0]
+    assert e["toimenpide"] == "salli_ahdas"
+    assert e["paiva_kuski_id"] == pk_id
+    assert e["nimi"] == "Kuski A"
+    assert e["ajoneuvo_nimi"] == "Farmari"
+    assert e["max_paikat"] == 4
+    assert e["sijoitettuja"] == 1
+    assert [s["nimi"] for s in e["sijoitetut"]] == ["Bändi"]
+    # Ehdotusten haku ei tallenna lupaa.
+    assert (await _pk_runko(client, pk_id))["ahdas_sallittu"] is False
+
+    # Frontin "Käytä": lupa päivän kuskille ja uusi optimointi.
+    runko = await _pk_runko(client, pk_id)
+    await client.put(f"/paiva-kuskit/{pk_id}", json={**runko, "ahdas_sallittu": True})
+    luvalla = await _optimoi(client, paiva_id)
+    assert luvalla["sijoittamatta"] == []
+
+
+async def test_salli_ahdas_ei_ehdoteta_ilman_lisapaikkoja_tai_jo_luvalla(
+    client, db_session, feikki_reititin
+):
+    paiva_id, pk_id = await _seed_bandi(db_session)
+    auto = (await db_session.execute(select(Ajoneuvo).where(Ajoneuvo.nimi == "Farmari"))).scalar_one()
+    auto.max_paikat = 3
+    await db_session.commit()
+    versio = await _optimoi(client, paiva_id)
+    tulos = await _ehdotukset(client, versio["versio_id"])
+    assert tulos["ehdotukset"] == []
+
+    # Lupa on jo, mutta 5 hengen ryhmä ei mahdu max-paikkoihinkaan:
+    # samaa lupaa ei ehdoteta uudelleen.
+    auto.max_paikat = 4
+    pk = await db_session.get(PaivaKuski, pk_id)
+    pk.ahdas_sallittu = True
+    teht = (await db_session.execute(select(Tehtava).where(Tehtava.nimi == "Bändi"))).scalar_one()
+    teht.henkiloita = 5
+    await db_session.commit()
+    versio = await _optimoi(client, paiva_id)
+    assert [s["nimi"] for s in versio["sijoittamatta"]] == ["Bändi"]
+    tulos = await _ehdotukset(client, versio["versio_id"])
+    assert all(e["toimenpide"] != "salli_ahdas" for e in tulos["ehdotukset"])
+
+
+async def test_salli_ahdas_ei_koske_kuskia_joka_ei_ole_tarjolla(client, db_session, feikki_reititin):
+    """Tarjolta pois olevan kuskin ehdotus on "tarjolle" eikä "salli_ahdas":
+    lupaa ei anneta sivutuotteena."""
+    paiva_id, pk_id = await _seed_bandi(db_session)
+    tuotanto = await hae_testituotanto(db_session)
+    kuski_b = Kuski(
+        tuotanto_id=tuotanto.id, nimi="Kuski B", sopimus=SopimusTyyppi.KUUKAUSI,
+        koti_lat=60.0, koti_lon=24.1,
+    )
+    iso = Ajoneuvo(tuotanto_id=tuotanto.id, nimi="Minibussi", mukavuuspaikat=4, max_paikat=8)
+    db_session.add_all([kuski_b, iso])
+    await db_session.flush()
+    db_session.add(PaivaKuski(paiva_id=paiva_id, kuski_id=kuski_b.id, ajoneuvo_id=iso.id, tarjolla=False))
+    await db_session.commit()
+
+    versio = await _optimoi(client, paiva_id)
+    tulos = await _ehdotukset(client, versio["versio_id"])
+    toimenpiteet = {(e["nimi"], e["toimenpide"]) for e in tulos["ehdotukset"]}
+    assert toimenpiteet == {("Kuski A", "salli_ahdas"), ("Kuski B", "tarjolle")}
+    tarjolle = next(e for e in tulos["ehdotukset"] if e["toimenpide"] == "tarjolle")
+    assert tarjolle["max_paikat"] is None

@@ -572,10 +572,14 @@ class Korjausehdotus(BaseModel):
     nimi: str
     # "tarjolle": päivän kuski, jonka tarjolla=false -> asetetaan true.
     # "lisaa_paivaan": rekisterin kuski lisätään päivään ajoneuvon kanssa.
-    toimenpide: Literal["tarjolle", "lisaa_paivaan"]
-    paiva_kuski_id: int | None  # vain "tarjolle"
+    # "salli_ahdas" (V2b): tarjolla olevan kuskin päivärivi saa
+    # ahdas_sallittu=true, jolloin auto voi käyttää max-paikkoja.
+    toimenpide: Literal["tarjolle", "lisaa_paivaan", "salli_ahdas"]
+    paiva_kuski_id: int | None  # "tarjolle" ja "salli_ahdas"
     ajoneuvo_id: int
     ajoneuvo_nimi: str
+    # Vain "salli_ahdas": auton max-paikat luvan jälkeen ("4 hlöä").
+    max_paikat: int | None = None
     sijoitettuja: int
     sijoittamatta_jaa: int
     sijoitetut: list[SijoitettuTehtava]
