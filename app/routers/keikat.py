@@ -10,8 +10,22 @@ from app.omistus import hae_keikka, hae_versio, on_kuski, rajaa_kuskin_keikat
 from app.response_filter import KEIKKA_KUSKILTA_PIILOTETTAVAT, json_vastaus
 from app.rooli import kirjautunut_kayttaja, nykyinen_rooli
 from app.schemas import KeikanTilaPyynto, KeikkaRead
+from app.services.ahdas import keikkojen_ahdas_merkinnat
 
 router = APIRouter(prefix="/keikat", tags=["keikat"])
+
+
+async def _keikat_luettavina(db: AsyncSession, keikat: list[Keikka]) -> list[KeikkaRead]:
+    """KeikkaRead-rivit ahdas-merkinnän kanssa (V2c)."""
+    merkinnat = await keikkojen_ahdas_merkinnat(db, keikat)
+    return [
+        KeikkaRead.model_validate(k).model_copy(update={"ahdas": merkinnat.get(k.id)})
+        for k in keikat
+    ]
+
+
+async def _keikka_luettavana(db: AsyncSession, keikka: Keikka) -> KeikkaRead:
+    return (await _keikat_luettavina(db, [keikka]))[0]
 
 
 @router.get("", response_model=list[KeikkaRead])
@@ -34,7 +48,7 @@ async def listaa_keikat(
     stmt = rajaa_kuskin_keikat(stmt, kayttaja)
     tulos = (await db.execute(stmt)).scalars().all()
     return json_vastaus(
-        [KeikkaRead.model_validate(k) for k in tulos], rooli, KEIKKA_KUSKILTA_PIILOTETTAVAT
+        await _keikat_luettavina(db, list(tulos)), rooli, KEIKKA_KUSKILTA_PIILOTETTAVAT
     )
 
 
@@ -49,7 +63,7 @@ async def kuittaa_keikka(
     keikka.kuitattu = True
     await db.commit()
     await db.refresh(keikka)
-    return json_vastaus(KeikkaRead.model_validate(keikka), rooli, KEIKKA_KUSKILTA_PIILOTETTAVAT)
+    return json_vastaus(await _keikka_luettavana(db, keikka), rooli, KEIKKA_KUSKILTA_PIILOTETTAVAT)
 
 
 # ---------------------------------------------------------------------------
@@ -121,4 +135,4 @@ async def aseta_keikan_tila(
         await db.commit()
         await db.refresh(keikka)
 
-    return json_vastaus(KeikkaRead.model_validate(keikka), rooli, KEIKKA_KUSKILTA_PIILOTETTAVAT)
+    return json_vastaus(await _keikka_luettavana(db, keikka), rooli, KEIKKA_KUSKILTA_PIILOTETTAVAT)

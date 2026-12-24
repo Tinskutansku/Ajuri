@@ -46,6 +46,7 @@ from app.schemas import (
     Skenaario,
     TaksikeikkaRead,
 )
+from app.services.ahdas import KeikanKuorma, laske_ahtaat
 from app.services.laskenta import aja_prosessissa, paivan_lukko
 from app.services.matka_cache import hae_ajoajat, pyorista_piste
 from app.services.optimoija import (
@@ -621,6 +622,23 @@ async def _optimoi_paiva(
 
     lukittu_tehtava_ids = set(lukitut_map.keys())
 
+    # V2c: ahdas-merkintä (tehtava_id -> AhdasMerkinta). Kuski ilman autoa
+    # (paikkoja 0, vain näytettävä täydennys) ei saa merkintää.
+    ahtaat = laske_ahtaat(
+        [
+            KeikanKuorma(
+                avain=kk.tehtava_id,
+                auto=kk.paiva_kuski_id,
+                nouto_min=kk.nouto_min,
+                jatto_min=kk.jatto_min,
+                henkiloita=tehtava_by_id[kk.tehtava_id].henkiloita,
+            )
+            for y in yhteenveto
+            for kk in y.keikat
+        ],
+        {k.paiva_kuski_id: (k.paikkoja if k.paikkoja > 0 else None) for k in kuskit_kaikki},
+    )
+
     kuskien_ajolistat = [
         KuskinAjolista(
             paiva_kuski_id=y.paiva_kuski_id,
@@ -646,6 +664,7 @@ async def _optimoi_paiva(
                     kuitattu=persistoinnin_lisatiedot.get(kk.tehtava_id, {}).get("kuitattu", False),
                     tila=persistoinnin_lisatiedot.get(kk.tehtava_id, {}).get("tila", KeikkaTila.ODOTTAA),
                     lukittu=kk.tehtava_id in lukittu_tehtava_ids,
+                    ahdas=ahtaat.get(kk.tehtava_id),
                 )
                 for kk in y.keikat
             ],

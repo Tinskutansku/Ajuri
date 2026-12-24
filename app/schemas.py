@@ -384,6 +384,15 @@ class AjolistaVersioRead(BaseModel):
     vanhentunut_syyt: list[str] = []
 
 
+class AhdasMerkinta(BaseModel):
+    """V2c (päätös #72, 3A): autossa on keikan aikana enemmän henkilöitä
+    kuin mukavuuspaikkoja ("AHDAS 4/3"). Lasketaan vastaushetkellä
+    (app/services/ahdas.py). KUSKI näkee merkinnän omissa keikoissaan."""
+
+    henkiloita: int        # eniten henkilöitä autossa keikan aikana
+    mukavuuspaikat: int    # auton mukavuuspaikat
+
+
 class KeikkaRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -399,6 +408,8 @@ class KeikkaRead(BaseModel):
     tila: KeikkaTila
     kyydissa_klo: datetime | None
     perilla_klo: datetime | None
+    # V2c: None = ei ahdas (tai autoa ei tiedetä)
+    ahdas: AhdasMerkinta | None = None
 
 
 class TaksikeikkaRead(BaseModel):
@@ -497,6 +508,8 @@ class KeikkaVastaus(BaseModel):
     kuitattu: bool
     tila: KeikkaTila = KeikkaTila.ODOTTAA
     lukittu: bool
+    # V2c: None = ei ahdas
+    ahdas: AhdasMerkinta | None = None
 
 
 class KuskinAjolista(BaseModel):
