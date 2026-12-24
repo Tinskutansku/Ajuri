@@ -32,6 +32,8 @@ VERSIODIFF_KUSKILTA_PIILOTETTAVAT = {
 # P1b (Tanjan päätös 3A): KUSKI näkee muista kuskeista vain nämä kentät.
 # Oma rivi näkyy kokonaan (KUSKI_KUSKILTA_PIILOTETTAVAT pois lukien).
 MUU_KUSKI_KUSKILLE_NAKYVAT = {"id", "nimi"}
+# V2c (päätös #72, 3A, esihyväksytty): `ahdas`-merkintä näkyy KUSKIlle
+# tarkoituksella, jotta kuski tietää raivata takapenkin.
 KEIKKA_KUSKILTA_PIILOTETTAVAT: set[str] = set()  # ei vielä mitään, mutta sama putki
 # T2 (Tanjan päätös #59): TAKSI-rivit näkyvät kuskille ilman hinta-arviota.
 TAKSIKEIKKA_KUSKILTA_PIILOTETTAVAT = {"arvio_eur"}

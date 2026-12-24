@@ -642,12 +642,12 @@ Jaettu 22.12. kolmeen osaan (yksi kohta = yksi PR).
     ylitys pehmeänä ylärajana (kohta 1A). Sama korjausehdotuksissa.
   - Luvan muutos vanhentaa julkaistun ajolistan (S2)
   - Ajoneuvon tallennus: `max_paikat >= mukavuuspaikat` (422, kohta 5A)
-- **V2b `[PR #81]`** Korjausehdotus "salli_ahdas": päivän tarjolla olevalle
+- **V2b `[x]`** Korjausehdotus "salli_ahdas": päivän tarjolla olevalle
   kuskille, jonka autossa max > mukavuus ja lupaa ei ole. Kokeillaan
   korvaamalla kuskin rivi luvallisella. Frontin "Käytä" asettaa luvan
   (pieni muutos `Optimointi.jsx`:ään, ettei se yritä lisätä kuskia
   päivään uudelleen); näkyvä UI V3:ssa.
-- **V2c `[ ]`** Ahdas-merkintä: keikalle tieto, että autossa on keikan
+- **V2c `[PR #82]`** Ahdas-merkintä: keikalle tieto, että autossa on keikan
   aikana enemmän henkilöitä kuin mukavuuspaikkoja ("AHDAS 4/3"),
   versio-, ajolista- ja kuskin omat keikat -vastauksiin. KUSKI näkee
   merkinnän omissa keikoissaan (esihyväksytty, kohta 3A).
