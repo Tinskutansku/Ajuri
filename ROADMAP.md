@@ -647,7 +647,7 @@ Jaettu 22.12. kolmeen osaan (yksi kohta = yksi PR).
   korvaamalla kuskin rivi luvallisella. Frontin "Käytä" asettaa luvan
   (pieni muutos `Optimointi.jsx`:ään, ettei se yritä lisätä kuskia
   päivään uudelleen); näkyvä UI V3:ssa.
-- **V2c `[ ]`** Ahdas-merkintä: keikalle tieto, että autossa on keikan
+- **V2c `[PR #82]`** Ahdas-merkintä: keikalle tieto, että autossa on keikan
   aikana enemmän henkilöitä kuin mukavuuspaikkoja ("AHDAS 4/3"),
   versio-, ajolista- ja kuskin omat keikat -vastauksiin. KUSKI näkee
   merkinnän omissa keikoissaan (esihyväksytty, kohta 3A).
