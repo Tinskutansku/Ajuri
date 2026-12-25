@@ -49,6 +49,11 @@ export const SOPIMUS_NIMI = {
   tunti: "extra/tunti",
 };
 
+// Ahdas-merkintä (ROADMAP V3, päätös #72): autossa on keikan aikana enemmän
+// kyytiläisiä kuin mukavuuspaikkoja. Backend laskee sen (V2c, app/services/
+// ahdas.py). Optimoija ahtaa autoa vain koordinaattorin luvalla.
+export const ahdasTeksti = (a) => `AHDAS ${a.henkiloita}/${a.mukavuuspaikat}`;
+
 export const pikkuLabel = {
   fontFamily: "'Archivo',sans-serif",
   fontSize: 10,
