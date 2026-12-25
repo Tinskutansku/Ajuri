@@ -655,7 +655,7 @@ Jaettu 22.12. kolmeen osaan (yksi kohta = yksi PR).
   hylkäykselle; mukavuuspaikat pysyvät oletuksena kaikissa vanhoissa
   testeissä
 
-### V3 `[ ]` Frontend
+### V3 `[PR #83]` Frontend
 - Tulosnäkymässä "Ahdas kyyti, vaatii hyväksynnän" -merkintä ja
   hyväksy/hylkää-painike, ajolistaan ja tulostusversioon merkintä
   päätöksen mukaisesti
