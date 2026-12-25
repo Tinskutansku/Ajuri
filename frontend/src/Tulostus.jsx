@@ -11,7 +11,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { haeAjoneuvot, haeHenkilot, haeKuskit, haePaivaKuskit, haeTehtavat } from "./api.js";
-import { C, Nappi, vihje } from "./ui.jsx";
+import { C, Nappi, vihje, ahdasTeksti } from "./ui.jsx";
 import { aikaikkunaTeksti } from "./taksi.js";
 
 const VIIKONPAIVAT = ["su", "ma", "ti", "ke", "to", "pe", "la"];
@@ -128,7 +128,15 @@ function TulosteenKuski({ kuski, yt }) {
                   {k.mista} → {k.mihin}
                 </td>
                 <td style={solu}>
-                  {[k.lukittu ? "lukittu" : null, tt?.huomiot].filter(Boolean).join(" · ")}
+                  {[
+                    // V3 (päätös #72, 3A): kyytiläiset näkevät call sheetistä,
+                    // että autossa on mukavuuspaikkoja enemmän henkilöitä.
+                    k.ahdas ? ahdasTeksti(k.ahdas) : null,
+                    k.lukittu ? "lukittu" : null,
+                    tt?.huomiot,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </td>
               </tr>
             );

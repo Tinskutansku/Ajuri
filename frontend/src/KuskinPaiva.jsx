@@ -34,7 +34,7 @@ import {
   haeTehtavat,
   haeVersiot,
 } from "./api.js";
-import { C, Nappi, tPaiva } from "./ui.jsx";
+import { C, Nappi, tPaiva, ahdasTeksti } from "./ui.jsx";
 import Versiodiff from "./Versiodiff.jsx";
 
 const VIIKONPAIVAT = ["su", "ma", "ti", "ke", "to", "pe", "la"];
@@ -310,6 +310,12 @@ function jatot(keikat, vaihto) {
 
 function Kyyti({ kyyti, nro, onKeikkaMuuttui }) {
   const henkiloita = kyyti.keikat.reduce((s, k) => s + k.henkiloita, 0);
+  // V3 (päätös #72, 3A): ahdas kyyti näkyy kuskille, jotta hän tietää
+  // raivata takapenkin. Kyydin keikoista näytetään suurin kuorma.
+  const ahdas = kyyti.keikat
+    .map((k) => k.ahdas)
+    .filter(Boolean)
+    .reduce((a, b) => (!a || b.henkiloita > a.henkiloita ? b : a), null);
   return (
     <section
       style={{
@@ -330,6 +336,23 @@ function Kyyti({ kyyti, nro, onKeikkaMuuttui }) {
         </span>
         {kyyti.keikat.length > 1 && <span style={pieni}>{henkiloita} kyydissä</span>}
       </div>
+      {ahdas && (
+        <div
+          role="note"
+          style={{
+            ...leipa,
+            fontSize: 16,
+            marginTop: 10,
+            padding: "8px 12px",
+            background: "#F7E7BE",
+            border: `2px solid ${C.ochre}`,
+            borderRadius: 10,
+          }}
+        >
+          <b>{ahdasTeksti(ahdas)}</b> · kyytiläisiä {ahdas.henkiloita}, mukavuuspaikkoja {ahdas.mukavuuspaikat}.
+          Varaa kaikki paikat kyytiläisille.
+        </div>
+      )}
 
       <div style={{ ...pieni, marginTop: 10, textTransform: "uppercase", letterSpacing: "0.06em" }}>
         {kyyti.keikat.length > 1 ? "Noudot" : "Nouto"}

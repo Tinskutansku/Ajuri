@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { haeTehtavat } from "./api.js";
 import { aikaikkunaTeksti } from "./taksi.js";
-import { C, Kortti, Badge, Nappi, riviTyyli, vihje, tPaiva, SOPIMUS_NIMI } from "./ui.jsx";
+import { C, Kortti, Badge, Nappi, riviTyyli, vihje, tPaiva, SOPIMUS_NIMI, ahdasTeksti } from "./ui.jsx";
 import Korjausehdotukset from "./Korjausehdotukset.jsx";
 
 // Taksimerkinnän vaihto (ROADMAP T3): vahvistus, sitten kutsujan
@@ -71,13 +71,13 @@ function Aikajana({ keikat, MIN, W, t }) {
         return (
           <div
             key={j}
-            title={`${k.nimi} ${k.nouto_klo}–${k.jatto_klo}`}
+            title={`${k.nimi} ${k.nouto_klo}–${k.jatto_klo}${k.ahdas ? ` · ${ahdasTeksti(k.ahdas)}` : ""}`}
             style={{
               position: "absolute",
               top: 6,
               height: 18,
               borderRadius: 6,
-              border: `2px solid ${C.line}`,
+              border: k.ahdas ? `2px dashed ${C.rust}` : `2px solid ${C.line}`,
               background: k.lukittu ? C.teal : C.orange,
               left: `${((nouto - MIN) / W) * 100}%`,
               width: `${Math.max(1.2, ((jatto - nouto) / W) * 100)}%`,
@@ -134,6 +134,11 @@ function KuskinKortti({ kuski, nro, MIN, W, t }) {
           />
           <span style={{ fontFamily: "'Archivo',sans-serif", fontWeight: 600, fontSize: 13 }}>{k.nimi}</span>
           {k.lukittu && <Badge color={C.teal}>LUKITTU</Badge>}
+          {k.ahdas && (
+            <span title="Autossa on tämän keikan aikana enemmän henkilöitä kuin mukavuuspaikkoja (ahtaan kyydin lupa annettu).">
+              <Badge color={C.ochre}>{ahdasTeksti(k.ahdas)}</Badge>
+            </span>
+          )}
           <span style={{ fontFamily: "'IBM Plex Mono',monospace", fontSize: 11, color: C.olive, marginLeft: "auto" }}>
             {k.mista} → {k.mihin}
           </span>
@@ -312,6 +317,7 @@ export default function Tulos({ tulos, paiva, onKaytaEhdotus, onTaksi, laskee = 
   const MIN = kaikkiAjat.length ? Math.max(0, Math.floor(Math.min(...kaikkiAjat) / 60) * 60 - 30) : 6 * 60;
   const MAX = kaikkiAjat.length ? Math.ceil(Math.max(...kaikkiAjat) / 60) * 60 + 30 : 21 * 60;
   const W = MAX - MIN;
+  const ahtaita = tulos.kuskit.reduce((n, k) => n + k.keikat.filter((kk) => kk.ahdas).length, 0);
 
   return (
     <div>
@@ -321,6 +327,7 @@ export default function Tulos({ tulos, paiva, onKaytaEhdotus, onTaksi, laskee = 
           {typeof tulos.kokonaiskustannus_eur === "number" && "päivän lisäkustannus · "}
           {tulos.kuskit.length} kuskia käytössä
           {!!taksit.length && ` · ${taksit.length} taksilla`}
+          {ahtaita > 0 && ` · ${ahtaita} ${ahtaita === 1 ? "ahdas kyyti" : "ahdasta kyytiä"}`}
           {!!taksit.length && typeof tulos.taksit_eur === "number" && tulos.taksit_eur > 0 &&
             ` (sis. taksit ${Math.round(tulos.taksit_eur)} €)`}
         </span>

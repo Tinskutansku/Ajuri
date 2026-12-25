@@ -68,6 +68,7 @@ export async function haeTallennettuAjolista(paiva, versioId) {
           mihin: teht?.mihin_osoite ?? "",
           kuitattu: k.kuitattu,
           lukittu: k.kuitattu, // kuitattu keikka lukitaan aina reoptimoinnissa
+          ahdas: k.ahdas ?? null, // V2c: GET /versiot/{id}/keikat laskee merkinnän
         };
       }),
     };
