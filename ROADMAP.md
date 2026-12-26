@@ -655,7 +655,7 @@ Jaettu 22.12. kolmeen osaan (yksi kohta = yksi PR).
   hylkäykselle; mukavuuspaikat pysyvät oletuksena kaikissa vanhoissa
   testeissä
 
-### V3 `[PR #83]` Frontend
+### V3 `[x]` Frontend
 - Tulosnäkymässä "Ahdas kyyti, vaatii hyväksynnän" -merkintä ja
   hyväksy/hylkää-painike, ajolistaan ja tulostusversioon merkintä
   päätöksen mukaisesti
@@ -667,7 +667,7 @@ Kuski varataan aikaikkunaksi ajamaan edestakaista lenkkiä (esim.
 basecamp ↔ kuvauspaikka klo 6–10). Optimoija ei anna hänelle muita
 keikkoja ikkunan sisällä, ja shuttle näkyy ajolistassa.
 
-### W1 `[ ]` Ratkaisuehdotus (issue)
+### W1 `[odottaa päätöstä #84]` Ratkaisuehdotus (issue #84)
 - Avaa `needs-decision`-issue ehdotetulla skeemalla. Ratkaistavat
   kysymykset:
   1. Mitä shuttlesta tallennetaan: kuski (ja auto), kuvauspäivä, alku ja
