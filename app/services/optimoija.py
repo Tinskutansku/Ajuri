@@ -38,6 +38,12 @@ STABILITEETTI_SAKKO_SNT = 500  # 5 € — pieni sakko tehtävän kuskin vaihtum
 # hyväksytty ahdas kyyti on aina parempi kuin sijoittamaton tehtävä.
 AHDAS_SAKKO_SNT = 1000
 AHDAS_POHJA = 10_000  # Seats-dimension siirtymä, ks. ratkaise()
+PUDOTUS_SAKKO_SNT = 1_000_000  # tehtävän jättäminen sijoittamatta
+# ROADMAP W2 (päätös #84, 2A): shuttle on kiinteä, kuskille lukittu keikka,
+# joka varaa kuskin koko ikkunaksi. Sen pudottaminen maksaa haussa enemmän
+# kuin tavallisen tehtävän, jotta optimoija ei luovu shuttlesta antaakseen
+# kuskille toisen keikan ikkunan sisältä.
+SHUTTLE_PUDOTUS_SAKKO_SNT = 100 * PUDOTUS_SAKKO_SNT
 
 
 @dataclass
@@ -66,6 +72,9 @@ class TehtavaRow:
     yksin: bool = False
     edellinen_paiva_kuski_id: int | None = None  # reoptimoinnin stabiliteettisakkoa varten
     henkilo_bufferi_min: int = 0  # henkilökohtainen palveluaika noudossa (spec §8)
+    # ROADMAP W2: shuttle-valmiusikkuna (nouto = alku, perillä = loppu,
+    # lukittu kuski, yksin). Vaikuttaa vain pudotussakkoon ja syyanalyysiin.
+    shuttle: bool = False
 
 
 @dataclass
@@ -268,8 +277,9 @@ def ratkaise(
                 time_dim.CumulVar(drop) - time_dim.CumulVar(pick)
                 <= suora + parametrit.max_kyytiaika_lisa_min
             )
-        routing.AddDisjunction([pick], 1_000_000)
-        routing.AddDisjunction([drop], 1_000_000)
+        sakko = SHUTTLE_PUDOTUS_SAKKO_SNT if teht.shuttle else PUDOTUS_SAKKO_SNT
+        routing.AddDisjunction([pick], sakko)
+        routing.AddDisjunction([drop], sakko)
 
         if teht.lukittu_kuski_id is not None:
             sallitut = [
@@ -462,6 +472,8 @@ def _selvita_syy(
     ajoaika: AjoaikaMatriisi,
     parametrit: OptimointiParametrit,
 ) -> tuple[str, str]:
+    if teht.shuttle:
+        return _shuttlen_syy(teht, kuskit, ajoaika, parametrit)
     if teht.lukittu_kuski_id is not None:
         kandidaatit = [k for k in kuskit if k.kuski_id == teht.lukittu_kuski_id]
         if not kandidaatit:
@@ -498,6 +510,31 @@ def _selvita_syy(
         f"Tehtävä '{teht.nimi}' olisi teoriassa mahdollinen jollekin kuskille yksinään, "
         "mutta päivän muut tehtävät veivät kapasiteetin/ajan — kokeile lisätä kuskeja "
         "tai pidentää aikarajaa"
+    )
+
+
+def _shuttlen_syy(
+    teht: TehtavaRow,
+    kuskit: list[KuskiRow],
+    ajoaika: AjoaikaMatriisi,
+    parametrit: OptimointiParametrit,
+) -> tuple[str, str]:
+    """ROADMAP W2 (päätös #84, 2A): sijoittamaton shuttle näkyy syyllä
+    "shuttle_ei_mahdu". Sille ei ehdoteta taksia eikä korjausehdotusta."""
+    kandidaatit = [k for k in kuskit if k.kuski_id == teht.lukittu_kuski_id]
+    if not kandidaatit:
+        return "shuttle_ei_mahdu", (
+            f"Shuttle '{teht.nimi}' ei mahdu: sen kuski ei ole tarjolla tänään"
+        )
+    tulos = ratkaise([teht], kandidaatit, ajoaika, parametrit)
+    if not (tulos.ratkeaa and not tulos.sijoittamatta):
+        return "shuttle_ei_mahdu", (
+            f"Shuttle '{teht.nimi}' ei mahdu kuskin vuoroon: tarkista kuskin "
+            "vuoron alku ja loppu sekä shuttlen ajat"
+        )
+    return "shuttle_ei_mahdu", (
+        f"Shuttle '{teht.nimi}' ei mahdu: kuskin lukittu tai jo ajettu keikka "
+        "osuu shuttlen päälle"
     )
 
 

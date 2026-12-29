@@ -44,6 +44,10 @@ class TehtavaTyyppi(enum.Enum):
     SIIRTYMA = "siirtyma"
     PALUU = "paluu"
     TAVARA = "tavara"         # kortit, lounas, lämpölaatikot...
+    # W2 (Tanjan päätös #84, A): shuttle-valmiusikkuna, esim. basecamp ↔
+    # LOC 1 klo 6–10. Kiinteä, kuskille lukittu keikka: nouto_aikaisintaan
+    # = alku, perilla_viimeistaan = loppu, henkiloita 0, yksin.
+    SHUTTLE = "shuttle"
 
 class KeikkaTila(enum.Enum):
     """Kuskin kuittaukset (ROADMAP N3). Etenee vain eteenpäin kuskin

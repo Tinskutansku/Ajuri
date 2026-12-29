@@ -161,6 +161,24 @@ lupaa malli on sama kuin ennen V2:ta. Auto, jonka `max_paikat` ≤
 `mukavuuspaikat` (vanhat ristiriitaiset rivit), käyttää aina mukavuuspaikkoja.
 Luvan muutos vanhentaa julkaistun ajolistan (S2).
 
+**Shuttle-valmiusikkuna (ROADMAP W2, Tanjan päätös issue #84 "A").**
+Shuttle on tehtävä tyypillä `shuttle`: kuski ajaa lenkkiä päätepisteiden
+välillä (esim. basecamp ↔ LOC 1 klo 6–10). Optimoijalle se on kiinteä,
+kuskille lukittu keikka olemassa olevilla mekanismeilla: nouto tasan
+`nouto_aikaisintaan` (alku) lähtöpisteessä, perillä tasan
+`perilla_viimeistaan` (loppu) loppupisteessä, `lukittu_kuski_id`, `yksin`
+ja 0 henkilöä. "Yksin"-dimensio estää muut keikat ikkunan sisällä, ja
+ikkunan jälkeen kuski jatkaa loppupisteestä. Vuoro on ensimmäinen nouto →
+viimeinen jättö, joten shuttle lasketaan työaikaan, kustannukseen,
+työvuororaporttiin ja viikkosaldoon. Ainoa ero tavalliseen tehtävään:
+shuttlen pudottaminen maksaa haussa `SHUTTLE_PUDOTUS_SAKKO_SNT` (100 ×
+tavallinen), jotta optimoija ei luovu shuttlesta toisen keikan hyväksi.
+Tallennus täydentää ikkunan kiinteäksi (`nouto_viimeistaan` = alku,
+`perilla_aikaisintaan` = loppu) ja vaatii lukitun kuskin, alun, lopun ja
+0 henkilöä (muuten 422). Korjausehdotukset (R) ja taksi (T) ohittavat
+shuttlen. Shuttlen muutos vanhentaa julkaistun ajolistan (S2) kuten
+tehtävän muutos.
+
 **Yön yli menevä kuvauspäivä.** Kaikki ajat ovat minuutteja kuvauspäivän
 alusta. Jos päivälle on asetettu `vuorokausi_vaihtuu` (enintään 06:00),
 sitä aiemmat kellonajat kuuluvat seuraavaan vuorokauteen: vaihto 05:00 →
@@ -188,6 +206,9 @@ Syykoodit:
 - `kapasiteetti` — henkilömäärä ei mahdu mihinkään autoon
 - `lukituskonflikti` — lukittu kuski ei tarjolla / ei ehdi
 - `ei_kuskia` — ei yhtään kuskia tarjolla ko. aikaan
+- `shuttle_ei_mahdu` — shuttlen kuski ei ole tarjolla, shuttle ei mahdu
+  kuskin vuoroon tai kuskin lukittu keikka osuu päälle (W2). Ei taksi- eikä
+  korjausehdotusta.
 
 Jokaiseen liitetään ihmisluettava `selite`.
 

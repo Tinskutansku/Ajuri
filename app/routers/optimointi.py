@@ -26,6 +26,7 @@ from app.models import (
     Kuvauspaiva,
     PaivaKuski,
     Tehtava,
+    TehtavaTyyppi,
     Tuotanto,
 )
 from app.omistus import hae_paiva, rajaa_kuskin_versiot
@@ -210,9 +211,12 @@ def rakenna_tehtava_rivi(
         perilla_aikaisintaan=perilla_a,
         perilla_viimeistaan=perilla_v,
         lukittu_kuski_id=teht.lukittu_kuski_id,
-        yksin=teht.yksin,
+        # W2: shuttle on aina yksin (skeema asettaa sen tallennettaessa,
+        # tässä varmuuden vuoksi myös optimoijan riville).
+        yksin=teht.yksin or teht.tyyppi == TehtavaTyyppi.SHUTTLE,
         edellinen_paiva_kuski_id=edellinen_paiva_kuski_id,
         henkilo_bufferi_min=henkilo_bufferi_min,
+        shuttle=teht.tyyppi == TehtavaTyyppi.SHUTTLE,
     )
 
 

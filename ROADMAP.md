@@ -667,7 +667,22 @@ Kuski varataan aikaikkunaksi ajamaan edestakaista lenkkiä (esim.
 basecamp ↔ kuvauspaikka klo 6–10). Optimoija ei anna hänelle muita
 keikkoja ikkunan sisällä, ja shuttle näkyy ajolistassa.
 
-### W1 `[odottaa päätöstä #84]` Ratkaisuehdotus (issue #84)
+### W1 `[x]` Ratkaisuehdotus (issue #84)
+- **Päätetty (Tanja 28.12., issue #84): "Joo A on hyvä!"** Issuen mukaan
+  A koskee myös kohtia 1–5 (kaikissa A) ja lueteltuja esihyväksyntöjä
+  (korjaa issuessa, jos väärin). Shuttle on tehtävä tyypillä `shuttle`:
+  lukittu kuski, alku ja loppu, päätepisteet, nimi; vuoroväli huomioihin.
+  Optimoija käsittelee sen kiinteänä, kuskille lukittuna keikkana, joka
+  varaa auton koko ikkunaksi. Shuttle lasketaan työaikaan, näkyy
+  SHUTTLE-rivinä kaikissa näkymissä (kuskin näkymässä ilman kuittauksia) ja
+  sen muutos vanhentaa julkaistun ajolistan.
+- **Esihyväksytty W2:lle (päätös #84):** Alembic-migraatio
+  (`tehtavatyyppi`-enumiin arvo `SHUTTLE`); optimoija: shuttlen
+  pudottamiselle suurempi sakko kuin tavalliselle tehtävälle,
+  korjausehdotukset (R) ja taksi (T) ohittavat shuttlen; API:
+  `tyyppi`-kenttään arvo `shuttle`, validointi (lukittu kuski, alku ja
+  loppu, henkilöitä 0, muuten 422); roolinäkyvyys: KUSKI näkee omat
+  shuttlensa kuten muutkin omat keikkansa.
 - Avaa `needs-decision`-issue ehdotetulla skeemalla. Ratkaistavat
   kysymykset:
   1. Mitä shuttlesta tallennetaan: kuski (ja auto), kuvauspäivä, alku ja
@@ -682,7 +697,7 @@ keikkoja ikkunan sisällä, ja shuttle näkyy ajolistassa.
 - Anna A/B-vaihtoehdot ja oma suositus.
 - **Valmis kun:** issue auki, ei koodia
 
-### W2 `[ ]` Backend päätöksen mukaan
+### W2 `[PR #86]` Backend päätöksen mukaan
 - Toteuta W1:n päätös: shuttlejen CRUD kuvauspäivälle ja optimoijan
   käsittely. Shuttle-muutos vanhentaa julkaistun ajolistan (S2).
   Anonymisointi (P2) ja tietosuojakartoitus päivitetään, jos shuttleen

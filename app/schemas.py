@@ -348,6 +348,40 @@ class TehtavaBase(BaseModel):
 class TehtavaCreate(TehtavaBase):
     paiva_id: int
 
+    @model_validator(mode="after")
+    def _shuttle(self):
+        """W2 (päätös #84, A): shuttle on kiinteä, kuskille lukittu keikka.
+
+        Alku on `nouto_aikaisintaan` ja loppu `perilla_viimeistaan`. Muut
+        aikakentät asetetaan niistä, jotta ikkuna on kiinteä, ja shuttle on
+        aina "yksin" (ketään ei oteta kyytiin kesken lenkin). Taksilla
+        shuttlea ei voi hoitaa. Alun ja lopun järjestys tarkistetaan
+        reitissä, koska se riippuu päivän vuorokauden vaihdosta (Y1)."""
+        if self.tyyppi != TehtavaTyyppi.SHUTTLE:
+            return self
+        puuttuu = [
+            nimi
+            for nimi, arvo in (
+                ("lukittu_kuski_id", self.lukittu_kuski_id),
+                ("nouto_aikaisintaan", self.nouto_aikaisintaan),
+                ("perilla_viimeistaan", self.perilla_viimeistaan),
+            )
+            if arvo is None
+        ]
+        if puuttuu:
+            raise ValueError(
+                "Shuttle vaatii lukitun kuskin sekä alku- ja loppuajan "
+                f"(puuttuu: {', '.join(puuttuu)})"
+            )
+        if self.henkiloita != 0:
+            raise ValueError("Shuttlen henkilömäärä on 0 (henkiloita)")
+        if self.taksilla:
+            raise ValueError("Shuttlea ei voi hoitaa taksilla")
+        self.nouto_viimeistaan = self.nouto_aikaisintaan
+        self.perilla_aikaisintaan = self.perilla_viimeistaan
+        self.yksin = True
+        return self
+
 
 class TehtavaRead(TehtavaBase):
     model_config = ConfigDict(from_attributes=True)

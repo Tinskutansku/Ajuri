@@ -38,6 +38,7 @@ from app.models import (
     Kuvauspaiva,
     PaivaKuski,
     SopimusTyyppi,
+    TehtavaTyyppi,
     Tuotanto,
 )
 from app.omistus import hae_versio
@@ -302,7 +303,14 @@ async def _korjausehdotukset(
     versiossa = set(
         (await db.execute(select(Keikka.tehtava_id).where(Keikka.versio_id == versio_id))).scalars()
     )
-    sijoittamatta_nyt = [t.id for t in kaikki_tehtavat if t.id not in versiossa]
+    # W2 (päätös #84, 2A): sijoittamattomalle shuttlelle ei ehdoteta
+    # korjausta (se on aina lukittu omalle kuskilleen). Shuttle on silti
+    # mukana ratkaisussa, koska se varaa kuskin ikkunansa ajaksi.
+    sijoittamatta_nyt = [
+        t.id
+        for t in kaikki_tehtavat
+        if t.id not in versiossa and t.tyyppi != TehtavaTyyppi.SHUTTLE
+    ]
 
     if not sijoittamatta_nyt:
         return KorjausehdotuksetVastaus(

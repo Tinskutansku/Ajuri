@@ -148,6 +148,7 @@ Merkinnät:
 | | `henkilo_id` | L | Yhteystiedot ajolistaan |
 | | `huomiot` | V | "lento laskeutuu 15:25" |
 | | `lukittu_kuski_id` | L | "Tiina hakee aina X:n" |
+| | `tyyppi` = `shuttle` | L | W2: shuttle-valmiusikkuna (kuski ajaa lenkkiä päätepisteiden välillä). Ei henkilöä eikä kyytiläisiä: nimi on vapaata tekstiä ("SHUTTLE Basecamp ↔ LOC 1") ja päätepisteet ovat lokaatioita. Ei uutta henkilötietoa, joten anonymisointi (P2) käsittelee sen kuten muut tehtävät. |
 
 ### Versiot ja keikat
 
