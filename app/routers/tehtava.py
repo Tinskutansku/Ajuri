@@ -3,7 +3,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
-from app.models import Henkilo, Kayttaja, Kuski, Tehtava
+from app.models import Henkilo, Kayttaja, Kuski, Tehtava, TehtavaTyyppi
 from app.omistus import (
     hae_paiva,
     hae_paivan_rivi,
@@ -14,15 +14,30 @@ from app.omistus import (
 )
 from app.rooli import kirjautunut_kayttaja
 from app.schemas import TehtavaCreate, TehtavaRead
+from app.services.vuorokausi import paivan_minuutit
 
 router = APIRouter(prefix="/tehtavat", tags=["tehtavat"])
 
 
 async def _tarkista_omat_viitteet(db: AsyncSession, data, kayttaja: Kayttaja) -> None:
     """Päivä ja rungossa viitatut rivit pitää olla käyttäjän omasta tuotannosta."""
-    await hae_paiva(db, data.paiva_id, kayttaja)
+    paiva = await hae_paiva(db, data.paiva_id, kayttaja)
     await tarkista_viite(db, Henkilo, data.henkilo_id, kayttaja, "Henkilöä ei löytynyt")
     await tarkista_viite(db, Kuski, data.lukittu_kuski_id, kayttaja, "Kuskia ei löytynyt")
+    if data.tyyppi == TehtavaTyyppi.SHUTTLE:
+        # W2: alun pitää olla ennen loppua kuvauspäivän vuorokauden vaihdon
+        # mukaan (Y1). Esim. 23:00–03:00 käy vain, jos päivän vaihto on
+        # asetettu (03:00 -> 27:00).
+        alku = paivan_minuutit(data.nouto_aikaisintaan, paiva.vuorokausi_vaihtuu)
+        loppu = paivan_minuutit(data.perilla_viimeistaan, paiva.vuorokausi_vaihtuu)
+        if loppu <= alku:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    "Shuttlen loppu pitää olla alun jälkeen. Jos shuttle jatkuu "
+                    "yli puolenyön, aseta kuvauspäivälle vuorokauden vaihto."
+                ),
+            )
 
 
 @router.post("", response_model=TehtavaRead, status_code=201)
