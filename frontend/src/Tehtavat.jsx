@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { C, Kortti, Nappi, Kentta, Ruksi, Badge, riviTyyli, pikkuLabel, vihje } from "./ui.jsx";
 import * as api from "./api.js";
+import { SHUTTLE, onShuttle, shuttleIkkuna, shuttleLenkki } from "./shuttle.js";
 
 /* Tehtävät — päivän kuljetustehtävät: generointi Pohjatiedoista
    (POST /paivat/{id}/generoi-tehtavat) sekä käsin lisätyt erikoiskeikat
@@ -20,6 +21,8 @@ const TYYPIT = [
   ["siirtyma", "siirtymä"],
   ["paluu", "paluu"],
   ["tavara", "tavara"],
+  // W3 (päätös #84 A): valmiusikkuna, jossa kuski ajaa lenkkiä päätepisteiden välillä.
+  [SHUTTLE, "shuttle"],
 ];
 const tyyppiNimi = Object.fromEntries(TYYPIT);
 
@@ -86,6 +89,18 @@ const lomakkeeksi = (r) => ({
   ...Object.fromEntries(AIKAKENTAT.map(([k]) => [k, aikaIn(r[k])])),
 });
 
+// Shuttle (W3): alku ja loppu ovat nouto_aikaisintaan ja perilla_viimeistaan.
+// Backend täydentää muut aikakentät kiinteäksi ikkunaksi ja asettaa yksin-lipun,
+// ja vaatii henkiloita 0, lukitun kuskin ja ettei shuttle ole taksilla.
+const SHUTTLE_KENTAT = {
+  henkilo_id: null,
+  henkiloita: 0,
+  nouto_viimeistaan: null,
+  perilla_aikaisintaan: null,
+  yksin: true,
+  taksilla: false,
+};
+
 const payload = (l) => ({
   paiva_id: l.paiva_id,
   tyyppi: l.tyyppi,
@@ -109,6 +124,7 @@ const payload = (l) => ({
   // "Taksille"-napista, mutta sen voi asettaa ja perua myös tästä.
   taksilla: Boolean(l.taksilla),
   huomiot: l.huomiot.trim() || null,
+  ...(l.tyyppi === SHUTTLE ? SHUTTLE_KENTAT : {}),
 });
 
 /* Paikkavalitsin: tuotannon lokaatiot ja henkilöiden kotiosoitteet tuovat
@@ -287,6 +303,18 @@ export default function Tehtavat() {
           ? { mista_osoite: lento.osoite, mista_lat: lento.lat, mista_lon: lento.lon }
           : { mista_osoite: "Helsinki-Vantaan lentoasema" }),
       });
+    } else if (pohja === "shuttle") {
+      // Päätepisteiksi oletuksena kaksi ensimmäistä lokaatiota (esim.
+      // basecamp ja kuvauspaikka), jos niitä on.
+      const [a, b] = lokaatiot.filter((x) => x.osoite);
+      setLomake({
+        ...l,
+        tyyppi: SHUTTLE,
+        nimi: "Shuttle",
+        henkiloita: 0,
+        ...(a ? { mista_osoite: a.osoite, mista_lat: a.lat, mista_lon: a.lon } : {}),
+        ...(b ? { mihin_osoite: b.osoite, mihin_lat: b.lat, mihin_lon: b.lon } : {}),
+      });
     } else {
       setLomake(l);
     }
@@ -295,10 +323,19 @@ export default function Tehtavat() {
 
   const muuta = (patch) => setLomake((l) => ({ ...l, ...patch }));
 
+  // Tyypin vaihto shuttleksi nollaa kentät, joita shuttlella ei voi olla.
+  const vaihdaTyyppi = (tyyppi) =>
+    muuta(tyyppi === SHUTTLE ? { tyyppi, henkiloita: 0, henkilo_id: "", taksilla: false } : { tyyppi });
+
   const tallenna = async () => {
     if (!lomake.nimi.trim()) return setVirhe("Tehtävällä pitää olla nimi.");
     if (!lomake.mista_osoite.trim() || !lomake.mihin_osoite.trim())
       return setVirhe("Tehtävällä pitää olla sekä mistä- että mihin-osoite.");
+    if (lomake.tyyppi === SHUTTLE) {
+      if (lomake.lukittu_kuski_id === "") return setVirhe("Valitse shuttlelle kuski.");
+      if (!lomake.nouto_aikaisintaan || !lomake.perilla_viimeistaan)
+        return setVirhe("Shuttlella pitää olla alku- ja loppuaika.");
+    }
     try {
       const data = payload(lomake);
       const r = lomake.id ? await api.paivitaTehtava(lomake.id, data) : await api.luoTehtava(data);
@@ -338,6 +375,7 @@ export default function Tehtavat() {
   };
 
   const tehtavaRivi = (r) => {
+    const shuttle = onShuttle(r);
     const koordOk = onKoordinaatit(r.mista_lat, r.mista_lon) && onKoordinaatit(r.mihin_lat, r.mihin_lon);
     const muokataan = lomake?.id === r.id;
     return (
@@ -348,19 +386,23 @@ export default function Tehtavat() {
         <div style={{ flex: "1 1 300px", minWidth: 0 }}>
           <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
             {r.generoitu ? <Badge color={C.ochre}>generoitu</Badge> : <Badge color={C.teal}>käsin</Badge>}
-            <Badge color={C.card}>{tyyppiNimi[r.tyyppi] ?? r.tyyppi}</Badge>
+            {shuttle ? (
+              <Badge color={C.teal}>SHUTTLE</Badge>
+            ) : (
+              <Badge color={C.card}>{tyyppiNimi[r.tyyppi] ?? r.tyyppi}</Badge>
+            )}
             <span style={{ fontFamily: "'Archivo',sans-serif", fontWeight: 700, fontSize: 14 }}>{r.nimi}</span>
-            {r.yksin && <Badge color={C.card}>yksin</Badge>}
+            {r.yksin && !shuttle && <Badge color={C.card}>yksin</Badge>}
             {r.taksilla && <Badge color={C.ochre}>🚕 taksilla</Badge>}
             {r.lukittu_kuski_id && <Badge color={C.card}>🔒 {kuskiNimi(r.lukittu_kuski_id)}</Badge>}
             {!koordOk && <Badge color={C.rust}>⚠ ei koordinaatteja</Badge>}
           </div>
           <div style={{ fontFamily: "'Archivo',sans-serif", fontSize: 12, color: C.olive, marginTop: 3 }}>
-            {r.mista_osoite || "?"} → {r.mihin_osoite || "?"}
+            {shuttle ? shuttleLenkki(r.mista_osoite, r.mihin_osoite) : `${r.mista_osoite || "?"} → ${r.mihin_osoite || "?"}`}
           </div>
           <div style={{ fontFamily: "'IBM Plex Mono',monospace", fontSize: 11, color: C.olive, marginTop: 2 }}>
-            {aikaTeksti(r)}
-            {r.henkiloita !== 1 ? ` · ${r.henkiloita} hlö` : ""}
+            {shuttle ? `valmiudessa ${shuttleIkkuna(r)}` : aikaTeksti(r)}
+            {!shuttle && r.henkiloita !== 1 ? ` · ${r.henkiloita} hlö` : ""}
             {r.huomiot ? ` · ${r.huomiot}` : ""}
           </div>
         </div>
@@ -376,6 +418,15 @@ export default function Tehtavat() {
     );
   };
 
+  const lomakeShuttle = lomake?.tyyppi === SHUTTLE;
+  // Shuttlella vain alku ja loppu; muut aikakentät backend täyttää niistä.
+  const aikakentat = lomakeShuttle
+    ? [
+        ["nouto_aikaisintaan", "alku"],
+        ["perilla_viimeistaan", "loppu"],
+      ]
+    : AIKAKENTAT;
+
   const lomakeOsio = lomake && (
     <Kortti otsikko={lomake.id ? `Muokkaa: ${lomake.nimi || "tehtävä"}` : "Uusi tehtävä"} nro="+">
       {lomake.generoitu && (
@@ -384,10 +435,17 @@ export default function Tehtavat() {
           uudella. Pysyvät muutokset kannattaa tehdä Pohjatiedoissa.
         </p>
       )}
+      {lomakeShuttle && (
+        <p style={{ ...vihje, marginTop: 0, marginBottom: 10 }}>
+          Shuttle varaa kuskin ja auton koko ikkunaksi: kuski ajaa lenkkiä päätepisteiden välillä, eikä optimoija anna
+          hänelle muita keikkoja sen aikana. Vuoroväli kannattaa kirjoittaa huomioihin. Jos shuttle jatkuu yli puolenyön,
+          aseta kuvauspäivälle vuorokauden vaihto.
+        </p>
+      )}
       <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-end" }}>
         <div>
           <div style={pikkuLabel}>Tyyppi</div>
-          <select value={lomake.tyyppi} onChange={(e) => muuta({ tyyppi: e.target.value })} style={valintaTyyli}>
+          <select value={lomake.tyyppi} onChange={(e) => vaihdaTyyppi(e.target.value)} style={valintaTyyli}>
             {TYYPIT.map(([k, n]) => (
               <option key={k} value={k}>
                 {n}
@@ -399,30 +457,34 @@ export default function Tehtavat() {
           <div style={pikkuLabel}>Nimi</div>
           <Kentta value={lomake.nimi} onChange={(v) => muuta({ nimi: v })} w={220} ph="esim. Lounashaku" />
         </div>
-        <div>
-          <div style={pikkuLabel}>Henkilöitä</div>
-          <Kentta type="number" value={lomake.henkiloita} onChange={(v) => muuta({ henkiloita: v })} w={60} />
-        </div>
-        <div>
-          <div style={pikkuLabel}>Henkilö (yhteystieto)</div>
-          <select
-            value={lomake.henkilo_id}
-            onChange={(e) => muuta({ henkilo_id: e.target.value })}
-            style={{ ...valintaTyyli, maxWidth: 200 }}
-          >
-            <option value="">—</option>
-            {henkilot.map((h) => (
-              <option key={h.id} value={h.id}>
-                {henkiloNimi(h)}
-              </option>
-            ))}
-          </select>
-        </div>
+        {!lomakeShuttle && (
+          <div>
+            <div style={pikkuLabel}>Henkilöitä</div>
+            <Kentta type="number" value={lomake.henkiloita} onChange={(v) => muuta({ henkiloita: v })} w={60} />
+          </div>
+        )}
+        {!lomakeShuttle && (
+          <div>
+            <div style={pikkuLabel}>Henkilö (yhteystieto)</div>
+            <select
+              value={lomake.henkilo_id}
+              onChange={(e) => muuta({ henkilo_id: e.target.value })}
+              style={{ ...valintaTyyli, maxWidth: 200 }}
+            >
+              <option value="">—</option>
+              {henkilot.map((h) => (
+                <option key={h.id} value={h.id}>
+                  {henkiloNimi(h)}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
       </div>
 
       <div style={{ display: "flex", gap: 16, flexWrap: "wrap", marginTop: 14 }}>
         <Paikka
-          otsikko="Mistä"
+          otsikko={lomakeShuttle ? "Päätepiste 1 (lähtö)" : "Mistä"}
           osoite={lomake.mista_osoite}
           lat={lomake.mista_lat}
           lon={lomake.mista_lon}
@@ -430,7 +492,7 @@ export default function Tehtavat() {
           onChange={({ osoite, lat, lon }) => muuta({ mista_osoite: osoite, mista_lat: lat, mista_lon: lon })}
         />
         <Paikka
-          otsikko="Mihin"
+          otsikko={lomakeShuttle ? "Päätepiste 2" : "Mihin"}
           osoite={lomake.mihin_osoite}
           lat={lomake.mihin_lat}
           lon={lomake.mihin_lon}
@@ -440,7 +502,7 @@ export default function Tehtavat() {
       </div>
 
       <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 14 }}>
-        {AIKAKENTAT.map(([k, n]) => (
+        {aikakentat.map(([k, n]) => (
           <div key={k}>
             <div style={pikkuLabel}>{n}</div>
             <Kentta type="time" value={lomake[k]} onChange={(v) => muuta({ [k]: v })} w={110} />
@@ -450,13 +512,13 @@ export default function Tehtavat() {
 
       <div style={{ display: "flex", gap: 14, flexWrap: "wrap", marginTop: 14, alignItems: "flex-end" }}>
         <div>
-          <div style={pikkuLabel}>Lukittu kuski</div>
+          <div style={pikkuLabel}>{lomakeShuttle ? "Kuski (pakollinen)" : "Lukittu kuski"}</div>
           <select
             value={lomake.lukittu_kuski_id}
             onChange={(e) => muuta({ lukittu_kuski_id: e.target.value })}
             style={valintaTyyli}
           >
-            <option value="">— optimoija päättää —</option>
+            <option value="">{lomakeShuttle ? "— valitse —" : "— optimoija päättää —"}</option>
             {kuskit.map((k) => (
               <option key={k.id} value={k.id}>
                 {k.nimi}
@@ -464,15 +526,19 @@ export default function Tehtavat() {
             ))}
           </select>
         </div>
-        <Ruksi checked={lomake.yksin} onChange={(v) => muuta({ yksin: v })} label="yksin (ei kimppakyytiä)" />
-        <Ruksi
-          checked={Boolean(lomake.taksilla)}
-          onChange={(v) => muuta({ taksilla: v })}
-          label="taksilla (ei optimointiin)"
-        />
+        {!lomakeShuttle && (
+          <Ruksi checked={lomake.yksin} onChange={(v) => muuta({ yksin: v })} label="yksin (ei kimppakyytiä)" />
+        )}
+        {!lomakeShuttle && (
+          <Ruksi
+            checked={Boolean(lomake.taksilla)}
+            onChange={(v) => muuta({ taksilla: v })}
+            label="taksilla (ei optimointiin)"
+          />
+        )}
         <div style={{ flex: "1 1 200px" }}>
           <div style={pikkuLabel}>Huomiot</div>
-          <Kentta value={lomake.huomiot} onChange={(v) => muuta({ huomiot: v })} w="100%" ph="esim. lento laskeutuu 15:25" />
+          <Kentta value={lomake.huomiot} onChange={(v) => muuta({ huomiot: v })} w="100%" ph={lomakeShuttle ? "esim. lähtö 20 min välein" : "esim. lento laskeutuu 15:25"} />
         </div>
       </div>
 
@@ -605,6 +671,9 @@ export default function Tehtavat() {
             </Nappi>
             <Nappi variant="ghost" style={pohjaNappi} onClick={() => avaaPohja("lento")}>
               + Lentokenttänouto
+            </Nappi>
+            <Nappi variant="ghost" style={pohjaNappi} onClick={() => avaaPohja("shuttle")}>
+              + Shuttle
             </Nappi>
           </div>
           {!tehtavat.length && (

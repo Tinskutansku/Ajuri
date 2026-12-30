@@ -20,7 +20,12 @@
    keikan tilan eteenpäin: "Kyydissä" noudettaessa ja "Perillä" jätettäessä.
    Backend sallii kuskille vain oman keikan ja vain eteenpäin; virheen
    sattuessa (esim. koordi on julkaissut uuden version) viesti näkyy noudon
-   alla ja "↻ Päivitä" hakee ajantasaisen listan. */
+   alla ja "↻ Päivitä" hakee ajantasaisen listan.
+
+   Shuttle (ROADMAP W3, päätös #84 4A): valmiusikkuna näkyy omana
+   SHUTTLE-korttinaan ajan, päätepisteiden ja huomioiden kanssa. Siinä ei ole
+   Kyydissä/Perillä-kuittauksia, koska kyydissä ei ole yksittäistä
+   kyytiläistä. */
 
 import { useEffect, useState } from "react";
 import {
@@ -36,6 +41,7 @@ import {
 } from "./api.js";
 import { C, Nappi, tPaiva, ahdasTeksti } from "./ui.jsx";
 import Versiodiff from "./Versiodiff.jsx";
+import { onShuttle, shuttleLenkki } from "./shuttle.js";
 
 const VIIKONPAIVAT = ["su", "ma", "ti", "ke", "to", "pe", "la"];
 const klo = (s) => (s ? s.slice(0, 5) : "");
@@ -74,7 +80,7 @@ const puhelinLinkki = (numero) => `tel:${numero.replace(/[^\d+]/g, "")}`;
 /* Keikat kyydeiksi: kuskin keikat, joiden aikavälit menevät päällekkäin,
    ovat samassa autossa yhtä aikaa (kimppakyyti). Keikat järjestetään
    noudon mukaan, ja uusi kyyti alkaa, kun seuraava nouto on vasta edellisten
-   jättöjen jälkeen. */
+   jättöjen jälkeen. Shuttle on aina oma ryhmänsä (shuttle: true). */
 function ryhmitteleKyydeiksi(keikat, vaihto) {
   const t = (s) => tPaiva(s, vaihto);
   const jarjestetyt = [...keikat].sort(
@@ -85,7 +91,10 @@ function ryhmitteleKyydeiksi(keikat, vaihto) {
   for (const k of jarjestetyt) {
     const nouto = t(klo(k.nouto_klo));
     const jatto = t(klo(k.jatto_klo));
-    if (nykyinen && nouto < nykyinen.loppu) {
+    if (k.shuttle) {
+      kyydit.push({ alku: nouto, loppu: jatto, keikat: [k], vaihto, shuttle: true });
+      nykyinen = null;
+    } else if (nykyinen && nouto < nykyinen.loppu) {
       nykyinen.keikat.push(k);
       nykyinen.loppu = Math.max(nykyinen.loppu, jatto);
     } else {
@@ -122,6 +131,7 @@ async function haeKuskinPaiva(paiva) {
     const henkilo = teht?.henkilo_id ? henkiloById.get(teht.henkilo_id) : null;
     return {
       ...k,
+      shuttle: onShuttle(teht),
       nimi: teht?.nimi ?? `Tehtävä ${k.tehtava_id}`,
       henkiloita: teht?.henkiloita ?? 1,
       mista: teht?.mista_osoite ?? "",
@@ -375,6 +385,55 @@ function Kyyti({ kyyti, nro, onKeikkaMuuttui }) {
   );
 }
 
+// Shuttle-kortti (W3): aika, lenkin päätepisteet karttanappeina ja huomiot
+// (esim. vuoroväli). Ei kuittausnappeja.
+function Shuttle({ k }) {
+  return (
+    <section
+      style={{
+        background: C.card,
+        border: `2px solid ${C.teal}`,
+        borderRadius: 16,
+        boxShadow: `4px 4px 0 ${C.line}`,
+        padding: "14px 16px 16px",
+        marginBottom: 20,
+      }}
+    >
+      <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
+        <h2 style={{ fontFamily: "'Fraunces',serif", fontWeight: 900, fontSize: 24, margin: 0, color: C.teal }}>Shuttle</h2>
+        <span style={kello}>
+          {klo(k.nouto_klo)}–{klo(k.jatto_klo)}
+        </span>
+      </div>
+      <div style={{ ...leipa, fontWeight: 700, marginTop: 8 }}>{k.nimi}</div>
+      <div style={{ ...pieni, marginTop: 4 }}>
+        Aja lenkkiä {shuttleLenkki(k.mista, k.mihin)} koko ajan. Muita keikkoja ei ole tänä aikana.
+      </div>
+      <div style={{ ...pieni, marginTop: 12, textTransform: "uppercase", letterSpacing: "0.06em" }}>Päätepisteet</div>
+      <div style={{ display: "grid", gap: 10, marginTop: 8 }}>
+        <KarttaNappi osoite={k.mista} linkki={k.mista_linkki} />
+        {k.mihin !== k.mista && <KarttaNappi osoite={k.mihin} linkki={k.mihin_linkki} />}
+      </div>
+      {k.huomiot.map((h, i) => (
+        <div
+          key={i}
+          style={{
+            ...leipa,
+            fontSize: 16,
+            marginTop: 10,
+            padding: "8px 12px",
+            background: "#F7E7BE",
+            border: `2px solid ${C.ochre}`,
+            borderRadius: 10,
+          }}
+        >
+          ⚠ {h}
+        </div>
+      ))}
+    </section>
+  );
+}
+
 export default function KuskinPaiva() {
   const [paivat, setPaivat] = useState([]);
   const [paivatLadattu, setPaivatLadattu] = useState(false);
@@ -449,6 +508,8 @@ export default function KuskinPaiva() {
 
   const jarjestetytPaivat = [...paivat].sort((a, b) => a.pvm.localeCompare(b.pvm));
   const kyydit = data ? ryhmitteleKyydeiksi(data.keikat, paiva?.vuorokausi_vaihtuu) : [];
+  // Kyytien numerointi ohittaa shuttlet: "Kyyti 1, Shuttle, Kyyti 2".
+  const kyytiNro = (kaikki, kyyti) => kaikki.filter((x) => !x.shuttle).indexOf(kyyti) + 1;
 
   return (
     <div style={{ maxWidth: 560, margin: "0 auto" }}>
@@ -541,9 +602,13 @@ export default function KuskinPaiva() {
             {paivitetty &&
               ` · päivitetty ${paivitetty.toLocaleTimeString("fi-FI", { hour: "2-digit", minute: "2-digit" })}`}
           </div>
-          {kyydit.map((k, i) => (
-            <Kyyti key={k.keikat[0].id} kyyti={k} nro={i + 1} onKeikkaMuuttui={paivitaKeikka} />
-          ))}
+          {kyydit.map((k) =>
+            k.shuttle ? (
+              <Shuttle key={k.keikat[0].id} k={k.keikat[0]} />
+            ) : (
+              <Kyyti key={k.keikat[0].id} kyyti={k} nro={kyytiNro(kyydit, k)} onKeikkaMuuttui={paivitaKeikka} />
+            )
+          )}
         </>
       )}
 

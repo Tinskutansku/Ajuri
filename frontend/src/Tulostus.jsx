@@ -13,6 +13,7 @@ import { createPortal } from "react-dom";
 import { haeAjoneuvot, haeHenkilot, haeKuskit, haePaivaKuskit, haeTehtavat } from "./api.js";
 import { C, Nappi, vihje, ahdasTeksti } from "./ui.jsx";
 import { aikaikkunaTeksti } from "./taksi.js";
+import { onShuttle, shuttleLenkki } from "./shuttle.js";
 
 const VIIKONPAIVAT = ["su", "ma", "ti", "ke", "to", "pe", "la"];
 
@@ -71,6 +72,8 @@ function useYhteystiedot(paiva) {
               mista: tt.mista_osoite,
               mihin: tt.mihin_osoite,
               ikkuna: aikaikkunaTeksti(tt),
+              // W3: SHUTTLE-rivi call sheetiin (päätös #84, 4A).
+              shuttle: onShuttle(tt),
             },
           ])
         );
@@ -113,6 +116,21 @@ function TulosteenKuski({ kuski, yt }) {
         <tbody>
           {kuski.keikat.map((k) => {
             const tt = yt?.tehtava.get(k.tehtava_id);
+            if (tt?.shuttle) {
+              return (
+                <tr key={k.keikka_id}>
+                  <td style={{ ...solu, fontFamily: "monospace", whiteSpace: "nowrap" }}>
+                    {k.nouto_klo}–{k.jatto_klo}
+                  </td>
+                  <td style={solu}>
+                    <b>SHUTTLE</b> {k.nimi}
+                  </td>
+                  <td style={solu} />
+                  <td style={solu}>{shuttleLenkki(k.mista, k.mihin)}</td>
+                  <td style={solu}>{tt.huomiot ?? ""}</td>
+                </tr>
+              );
+            }
             return (
               <tr key={k.keikka_id}>
                 <td style={{ ...solu, fontFamily: "monospace", whiteSpace: "nowrap" }}>

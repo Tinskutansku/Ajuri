@@ -697,7 +697,7 @@ keikkoja ikkunan sisällä, ja shuttle näkyy ajolistassa.
 - Anna A/B-vaihtoehdot ja oma suositus.
 - **Valmis kun:** issue auki, ei koodia
 
-### W2 `[PR #86]` Backend päätöksen mukaan
+### W2 `[x]` Backend päätöksen mukaan
 - Toteuta W1:n päätös: shuttlejen CRUD kuvauspäivälle ja optimoijan
   käsittely. Shuttle-muutos vanhentaa julkaistun ajolistan (S2).
   Anonymisointi (P2) ja tietosuojakartoitus päivitetään, jos shuttleen
@@ -705,7 +705,7 @@ keikkoja ikkunan sisällä, ja shuttle näkyy ajolistassa.
 - **Valmis kun:** testit ikkunan sisään ja ulkopuolelle osuville
   keikoille, vuoron pituudelle ja yön yli menevälle päivälle (Y1)
 
-### W3 `[ ]` Frontend
+### W3 `[PR #87]` Frontend
 - Shuttlen lisäys Tehtävät- tai Pohjatiedot-näkymään, SHUTTLE-rivi
   ajolistaan, tulostusversioon ja kuskin näkymään
 - **Valmis kun:** lint + build, ohje kokeiluun
