@@ -705,7 +705,7 @@ keikkoja ikkunan sisällä, ja shuttle näkyy ajolistassa.
 - **Valmis kun:** testit ikkunan sisään ja ulkopuolelle osuville
   keikoille, vuoron pituudelle ja yön yli menevälle päivälle (Y1)
 
-### W3 `[PR #TBD]` Frontend
+### W3 `[PR #87]` Frontend
 - Shuttlen lisäys Tehtävät- tai Pohjatiedot-näkymään, SHUTTLE-rivi
   ajolistaan, tulostusversioon ja kuskin näkymään
 - **Valmis kun:** lint + build, ohje kokeiluun
