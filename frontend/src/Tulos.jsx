@@ -3,6 +3,25 @@ import { haeTehtavat } from "./api.js";
 import { aikaikkunaTeksti } from "./taksi.js";
 import { C, Kortti, Badge, Nappi, riviTyyli, vihje, tPaiva, SOPIMUS_NIMI, ahdasTeksti } from "./ui.jsx";
 import Korjausehdotukset from "./Korjausehdotukset.jsx";
+import { SHUTTLE_SYY, onShuttle, shuttleLenkki } from "./shuttle.js";
+
+// Päivän shuttlet (ROADMAP W3): optimointivastauksen keikalla ei ole
+// tehtävän tyyppiä, joten shuttlet haetaan tehtävistä (tehtava_id -> tehtävä).
+// Jos haku epäonnistuu, keikat näytetään tavallisina.
+function usePaivanShuttlet(paivaId, versioId) {
+  const [shuttlet, setShuttlet] = useState(() => new Map());
+  useEffect(() => {
+    if (!paivaId) return;
+    let peruttu = false;
+    haeTehtavat(paivaId, { sisallaPassiiviset: true })
+      .then((data) => !peruttu && setShuttlet(new Map(data.filter(onShuttle).map((x) => [x.id, x]))))
+      .catch(() => {});
+    return () => {
+      peruttu = true;
+    };
+  }, [paivaId, versioId]);
+  return shuttlet;
+}
 
 // Taksimerkinnän vaihto (ROADMAP T3): vahvistus, sitten kutsujan
 // (Optimointi.jsx) onTaksi tallentaa merkinnän ja optimoi päivän uudelleen.
@@ -32,7 +51,7 @@ const pieniNappi = { fontSize: 11, padding: "3px 10px" };
 
 const YLITYO_RAJA_MIN = 8 * 60;
 
-function Aikajana({ keikat, MIN, W, t }) {
+function Aikajana({ keikat, MIN, W, t, shuttlet }) {
   const tunnit = [];
   for (let h = Math.ceil(MIN / 60); h * 60 <= MIN + W; h += 2) tunnit.push(h);
 
@@ -68,17 +87,23 @@ function Aikajana({ keikat, MIN, W, t }) {
       {keikat.map((k, j) => {
         const nouto = t(k.nouto_klo);
         const jatto = t(k.jatto_klo);
+        const shuttle = shuttlet.has(k.tehtava_id);
         return (
           <div
             key={j}
-            title={`${k.nimi} ${k.nouto_klo}–${k.jatto_klo}${k.ahdas ? ` · ${ahdasTeksti(k.ahdas)}` : ""}`}
+            title={`${shuttle ? "SHUTTLE " : ""}${k.nimi} ${k.nouto_klo}–${k.jatto_klo}${k.ahdas ? ` · ${ahdasTeksti(k.ahdas)}` : ""}`}
             style={{
               position: "absolute",
               top: 6,
               height: 18,
               borderRadius: 6,
               border: k.ahdas ? `2px dashed ${C.rust}` : `2px solid ${C.line}`,
-              background: k.lukittu ? C.teal : C.orange,
+              // Shuttle: raidoitettu palkki koko valmiusikkunan ajalle.
+              background: shuttle
+                ? `repeating-linear-gradient(135deg, ${C.teal} 0 6px, ${C.card} 6px 9px)`
+                : k.lukittu
+                  ? C.teal
+                  : C.orange,
               left: `${((nouto - MIN) / W) * 100}%`,
               width: `${Math.max(1.2, ((jatto - nouto) / W) * 100)}%`,
             }}
@@ -103,7 +128,7 @@ function viikkosaldoTeksti(kuski) {
   return `viikkoa jäljellä ${tunteina(kuski.viikkoa_jaljella_h)} h`;
 }
 
-function KuskinKortti({ kuski, nro, MIN, W, t }) {
+function KuskinKortti({ kuski, nro, MIN, W, t, shuttlet }) {
   const ylitoita = kuski.kesto_min > YLITYO_RAJA_MIN;
   const viikkosaldo = viikkosaldoTeksti(kuski);
   const lisa =
@@ -117,33 +142,38 @@ function KuskinKortti({ kuski, nro, MIN, W, t }) {
 
   return (
     <Kortti otsikko={kuski.nimi} nro={String(nro)} lisa={lisa}>
-      <Aikajana keikat={kuski.keikat} MIN={MIN} W={W} t={t} />
-      {kuski.keikat.map((k, j) => (
-        <div key={j} style={{ ...riviTyyli, padding: "5px 0" }}>
-          <span style={{ fontFamily: "'IBM Plex Mono',monospace", fontWeight: 600, fontSize: 13, width: 96 }}>
-            {k.nouto_klo}–{k.jatto_klo}
-          </span>
-          <span
-            style={{
-              width: 8,
-              height: 8,
-              borderRadius: 99,
-              background: k.lukittu ? C.teal : C.orange,
-              flexShrink: 0,
-            }}
-          />
-          <span style={{ fontFamily: "'Archivo',sans-serif", fontWeight: 600, fontSize: 13 }}>{k.nimi}</span>
-          {k.lukittu && <Badge color={C.teal}>LUKITTU</Badge>}
-          {k.ahdas && (
-            <span title="Autossa on tämän keikan aikana enemmän henkilöitä kuin mukavuuspaikkoja (ahtaan kyydin lupa annettu).">
-              <Badge color={C.ochre}>{ahdasTeksti(k.ahdas)}</Badge>
+      <Aikajana keikat={kuski.keikat} MIN={MIN} W={W} t={t} shuttlet={shuttlet} />
+      {kuski.keikat.map((k, j) => {
+        const shuttle = shuttlet.get(k.tehtava_id);
+        return (
+          <div key={j} style={{ ...riviTyyli, padding: "5px 0" }}>
+            <span style={{ fontFamily: "'IBM Plex Mono',monospace", fontWeight: 600, fontSize: 13, width: 96 }}>
+              {k.nouto_klo}–{k.jatto_klo}
             </span>
-          )}
-          <span style={{ fontFamily: "'IBM Plex Mono',monospace", fontSize: 11, color: C.olive, marginLeft: "auto" }}>
-            {k.mista} → {k.mihin}
-          </span>
-        </div>
-      ))}
+            <span
+              style={{
+                width: 8,
+                height: 8,
+                borderRadius: 99,
+                background: k.lukittu ? C.teal : C.orange,
+                flexShrink: 0,
+              }}
+            />
+            {shuttle && <Badge color={C.teal}>SHUTTLE</Badge>}
+            <span style={{ fontFamily: "'Archivo',sans-serif", fontWeight: 600, fontSize: 13 }}>{k.nimi}</span>
+            {k.lukittu && !shuttle && <Badge color={C.teal}>LUKITTU</Badge>}
+            {k.ahdas && (
+              <span title="Autossa on tämän keikan aikana enemmän henkilöitä kuin mukavuuspaikkoja (ahtaan kyydin lupa annettu).">
+                <Badge color={C.ochre}>{ahdasTeksti(k.ahdas)}</Badge>
+              </span>
+            )}
+            <span style={{ fontFamily: "'IBM Plex Mono',monospace", fontSize: 11, color: C.olive, marginLeft: "auto" }}>
+              {shuttle ? shuttleLenkki(k.mista, k.mihin) : `${k.mista} → ${k.mihin}`}
+              {shuttle?.huomiot ? ` · ${shuttle.huomiot}` : ""}
+            </span>
+          </div>
+        );
+      })}
     </Kortti>
   );
 }
@@ -185,7 +215,8 @@ function Sijoittamattomat({ sijoittamatta, versioId, onKaytaEhdotus, onTaksi, la
           </span>
           {/* Jo taksille merkitty (tallennettu versio ennen uutta optimointia)
               saa TAKSI-rivin optimoimalla uudelleen, joten nappia ei näytetä. */}
-          {onTaksi && !s.taksilla && (
+          {/* Shuttlea (W2) ei voi hoitaa taksilla. */}
+          {onTaksi && !s.taksilla && s.syy !== SHUTTLE_SYY && (
             <Nappi
               variant="ghost"
               onClick={() => vaihda(s.tehtava_id, s.nimi, true)}
@@ -317,6 +348,7 @@ export default function Tulos({ tulos, paiva, onKaytaEhdotus, onTaksi, laskee = 
   const MIN = kaikkiAjat.length ? Math.max(0, Math.floor(Math.min(...kaikkiAjat) / 60) * 60 - 30) : 6 * 60;
   const MAX = kaikkiAjat.length ? Math.ceil(Math.max(...kaikkiAjat) / 60) * 60 + 30 : 21 * 60;
   const W = MAX - MIN;
+  const shuttlet = usePaivanShuttlet(paiva?.id, tulos.versio_id);
   const ahtaita = tulos.kuskit.reduce((n, k) => n + k.keikat.filter((kk) => kk.ahdas).length, 0);
 
   return (
@@ -359,7 +391,7 @@ export default function Tulos({ tulos, paiva, onKaytaEhdotus, onTaksi, laskee = 
       />
 
       {tulos.kuskit.map((k, i) => (
-        <KuskinKortti key={k.paiva_kuski_id} kuski={k} nro={i + 1} MIN={MIN} W={W} t={t} />
+        <KuskinKortti key={k.paiva_kuski_id} kuski={k} nro={i + 1} MIN={MIN} W={W} t={t} shuttlet={shuttlet} />
       ))}
 
       <TaksiKortti taksit={taksit} taksitEur={tulos.taksit_eur} paiva={paiva} onTaksi={onTaksi} laskee={laskee} />

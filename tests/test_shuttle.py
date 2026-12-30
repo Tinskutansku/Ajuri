@@ -375,6 +375,15 @@ async def test_kuski_nakee_oman_shuttlensa(client, db_session, kirjaudu, feikki_
     vastaus = await client.get("/tehtavat", params={"paiva_id": ids["paiva"]}, headers=sami)
     assert vastaus.status_code == 200, vastaus.text
     assert [t["id"] for t in vastaus.json()] == [shuttle["id"]]
+    # W3: kuskin näkymä tunnistaa shuttlen tehtävän tyypistä ja näyttää
+    # päätepisteet ja huomiot (vuoroväli).
+    oma = vastaus.json()[0]
+    assert oma["tyyppi"] == "shuttle"
+    assert (oma["nouto_aikaisintaan"], oma["perilla_viimeistaan"]) == (
+        shuttle["nouto_aikaisintaan"],
+        shuttle["perilla_viimeistaan"],
+    )
+    assert oma["mista_osoite"] and oma["mihin_osoite"]
 
     kaisa = await kirjaudu(KayttajaRooli.KUSKI, kuski_id=ids["kaisa"])
     vastaus = await client.get("/tehtavat", params={"paiva_id": ids["paiva"]}, headers=kaisa)

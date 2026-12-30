@@ -292,8 +292,8 @@ listaa rivi riviltä juuri silloin kun on eniten kiire.
 7. Itseoppivat bufferit toteumadatasta
 8. Max-paikat hyväksynnällä, shuttle-ikkunat, viikkosaldo optimointirajoitteena,
    asynkroninen optimointi, osastoautot hätävarana —
-   *Tila:* viikkosaldo (ROADMAP U) ja max-paikat (V) valmiit, shuttlet (W)
-   odottavat päätöstä #84; muut myöhemmin
+   *Tila:* viikkosaldo (ROADMAP U), max-paikat (V) ja shuttlet (W, päätös
+   #84) valmiit; muut myöhemmin
 9. Tuotantoreititin (oma OSRM-instanssi tai ORS-avain) — RouterClient valmiina
 10. **"Julkaistu versio vanhentunut" -tila yleisemmin** — nyt varoitus tulee
     vain `generoi-tehtavat`-kutsusta (vaihe B), mutta sama pätee kun
