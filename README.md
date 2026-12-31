@@ -573,14 +573,17 @@ Pohjatiedot-välilehdellä), korjausehdotukset sijoittamattomille ("Ota
 Kalle käyttöön, +88 €"), varoitus kun julkaistun ajolistan jälkeen on
 muutettu optimointiin vaikuttavaa dataa, sekä taksi-fallback:
 sijoittamaton keikka taksille, TAKSI-rivi hinta-arvioineen ajolistassa ja
-tulostusversiossa.
+tulostusversiossa. Optimoija ottaa huomioon myös kuskien viikkosaldon,
+max-paikat kuskin hyväksynnällä ja shuttle-valmiusikkunat (kuski varataan
+ajamaan lenkkiä aikaikkunaksi, SHUTTLE-rivi näkyy ajolistassa,
+tulostusversiossa ja kuskin näkymässä).
 
 ![Työvuororaportti](docs/kuvakaappaukset/raportti-levea.png)
 
-**Seuraavaksi:** optimoijan laajennukset [ROADMAP.md](ROADMAP.md):ssä:
-viikkosaldo optimoinnin rajoitteena, max-paikat hyväksynnällä ja
-shuttle-valmiusikkunat. Muista (kuskin statusviestit ja offline-jono,
-itseoppivat bufferit, oma reititinpalvelu) päätetään erikseen.
+**Seuraavaksi:** [ROADMAP.md](ROADMAP.md):n kohdat on tehty. Seuraavat
+(kuskin statusviestit ja offline-jono, itseoppivat bufferit, asynkroninen
+optimointi, osastoautot hätävarana, oma reititinpalvelu) päätetään
+erikseen.
 
 Pidemmän aikavälin suunta ja perustelut ovat tiedostossa
 [docs/tuotekartta.md](docs/tuotekartta.md). Optimoijan rajapinta,
