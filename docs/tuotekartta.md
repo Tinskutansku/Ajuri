@@ -34,13 +34,15 @@ Niiden jälkeen on tehty (ROADMAPin vaiheet K–T ja Y):
   optimointiin vaikuttavaa dataa on muutettu julkaisun jälkeen
 - **Taksi-fallback (T, V2 #3):** sijoittamaton keikka taksille,
   TAKSI-rivi ajolistassa ja tulostusversiossa hinta-arvioineen
+- **Optimoijan laajennukset (U, V, W, V2 #8):** viikkosaldo
+  optimoinnin rajoitteena, max-paikat kuskin hyväksynnällä ja
+  shuttle-valmiusikkunat (kuski varattu lenkille aikaikkunaksi,
+  SHUTTLE-rivi ajolistassa, tulostusversiossa ja kuskin näkymässä)
 
-Seuraavaksi (Tanja 16.12.) optimoijan laajennukset kohdasta 8:
-viikkosaldo optimoinnin rajoitteena (ROADMAP U), max-paikat
-hyväksynnällä (V) ja shuttle-valmiusikkunat (W). Jokainen alkaa
-päätösissuella. Muista ("Myöhemmin": kuskin statusviestit ja
-offline-jono, itseoppivat bufferit, oma reititinpalvelu) päätetään
-yhdessä ennen kuin ne lisätään [ROADMAP.md](../ROADMAP.md):hen.
+ROADMAPin yöajokohdat on tehty (31.12.). Seuraavat ("Myöhemmin":
+kuskin statusviestit ja offline-jono, itseoppivat bufferit,
+asynkroninen optimointi, osastoautot hätävarana, oma reititinpalvelu)
+päätetään yhdessä ennen kuin ne lisätään [ROADMAP.md](../ROADMAP.md):hen.
 
 ---
 
@@ -292,8 +294,8 @@ listaa rivi riviltä juuri silloin kun on eniten kiire.
 7. Itseoppivat bufferit toteumadatasta
 8. Max-paikat hyväksynnällä, shuttle-ikkunat, viikkosaldo optimointirajoitteena,
    asynkroninen optimointi, osastoautot hätävarana —
-   *Tila:* viikkosaldo (ROADMAP U), max-paikat (V) ja shuttlet (W, päätös
-   #84) valmiit; muut myöhemmin
+   *Tila:* viikkosaldo (ROADMAP U), max-paikat (V) ja shuttlet (W1–W3)
+   valmiit; asynkroninen optimointi ja osastoautot myöhemmin
 9. Tuotantoreititin (oma OSRM-instanssi tai ORS-avain) — RouterClient valmiina
 10. **"Julkaistu versio vanhentunut" -tila yleisemmin** — nyt varoitus tulee
     vain `generoi-tehtavat`-kutsusta (vaihe B), mutta sama pätee kun
