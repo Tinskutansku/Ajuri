@@ -8,8 +8,9 @@ uudestaan useita kertoja päivässä kun joku sairastuu, lento myöhästyy tai
 kuvausjärjestys muuttuu. Ajuri tekee saman laskennan sekunneissa ja
 tallentaa jokaisen version, jotta muutoksen voi jäljittää.
 
-**Demo:** julkista demoa ei ole vielä julkaistu. Sovelluksen voi ajaa
-omalla koneella ([käynnistysohje](docs/ajuri-kaynnistys.md)).
+**Demo:** julkinen demo julkaistaan tammikuun 2027 lopussa. Sitä ennen
+sovelluksen voi ajaa omalla koneella
+([käynnistysohje](docs/ajuri-kaynnistys.md)).
 
 **Lue lisää:** [arkkitehtuuri](docs/arkkitehtuuri.md) ·
 [optimoijan speksi](docs/optimoija-spec.md) ·
@@ -462,7 +463,7 @@ python -m app.anonymisoi --kayttaja-id 3 --vahvista   # käyttäjätunnus
 
 ### Julkaisu (Render)
 
-Demoa ei ole vielä julkaistu, mutta asetukset ovat valmiina.
+Demo julkaistaan tammikuun 2027 lopussa, ja asetukset ovat valmiina.
 `render.yaml` julkaisee backendin, frontin ja tietokannan Renderin
 ilmaiselle tasolle. Askeleet, salaisuudet ja ilmaisen tason rajat:
 [docs/julkaisu.md](docs/julkaisu.md). `DATABASE_URL` kelpaa myös muodossa
